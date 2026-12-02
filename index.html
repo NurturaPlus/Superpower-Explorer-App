@@ -1,0 +1,3197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Superpower Explorer — Adaptive Strength Discovery Quest</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- React & ReactDOM (UMD Production Builds) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+  <!-- Prop-Types & Recharts (UMD) -->
+  <script crossorigin src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+  <script crossorigin src="https://unpkg.com/recharts@2.12.7/umd/Recharts.js"></script>
+
+  <!-- Babel Standalone to run JSX directly in the browser -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    @keyframes confettiFall {
+      0% {
+        transform: translateY(-10vh) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(105vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -20px;
+      z-index: 60;
+      pointer-events: none;
+      animation: confettiFall linear forwards;
+    }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-certificate, #printable-certificate * {
+        visibility: visible;
+      }
+      #printable-certificate {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: 6px solid #6366F1 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo, useEffect, useRef, useCallback } = React;
+    const {
+      PieChart,
+      Pie,
+      Cell,
+      Tooltip,
+      ResponsiveContainer
+    } = window.Recharts;
+
+    // ============================================================================
+    // INLINE SVG ICONS (Zero External Icon Build Dependencies)
+    // ============================================================================
+    const IconSparkles = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+        <path d="M20 3v4M22 5h-4M4 17v2M5 18H3" />
+      </svg>
+    );
+
+    const IconArrowLeft = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m12 19-7-7 7-7M19 12H5" />
+      </svg>
+    );
+
+    const IconArrowRight = ({ className = "w-5 h-5" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 12h14M12 5l7 7-7 7" />
+      </svg>
+    );
+
+    const IconRotateCcw = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
+    );
+
+    const IconPrinter = ({ className = "w-5 h-5" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+        <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
+        <rect x="6" y="14" width="12" height="8" rx="1" />
+      </svg>
+    );
+
+    const IconAward = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="8" r="6" />
+        <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+      </svg>
+    );
+
+    const IconCheckCircle2 = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="10" />
+        <path d="m9 12 2 2 4-4" />
+      </svg>
+    );
+
+    const IconRocket = ({ className = "w-6 h-6" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
+        <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+        <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
+        <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+      </svg>
+    );
+
+    const IconStar = ({ className = "w-3.5 h-3.5" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+      </svg>
+    );
+
+    const IconShield = ({ className = "w-3.5 h-3.5" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+      </svg>
+    );
+
+    const IconVolume2 = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+      </svg>
+    );
+
+    const IconVolumeX = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <line x1="22" y1="9" x2="16" y2="15" />
+        <line x1="16" y1="9" x2="22" y2="15" />
+      </svg>
+    );
+
+    const IconSquare = ({ className = "w-3.5 h-3.5" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2">
+        <rect x="4" y="4" width="16" height="16" rx="2" />
+      </svg>
+    );
+
+    const IconDownload = ({ className = "w-5 h-5" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
+      </svg>
+    );
+
+    // ============================================================================
+    // 1. COMPANIONS, THEMES & 10 STRENGTH CATEGORIES
+    // ============================================================================
+    const HERO_COMPANIONS = [
+      { id: 'dragon', emoji: '🐉', label: 'Dragon' },
+      { id: 'robot', emoji: '🤖', label: 'Robot' },
+      { id: 'fox', emoji: '🦊', label: 'Fox' },
+      { id: 'owl', emoji: '🦉', label: 'Owl' },
+      { id: 'unicorn', emoji: '🦄', label: 'Unicorn' },
+      { id: 'rocket', emoji: '🚀', label: 'Starship' }
+    ];
+
+    const HERO_THEMES = {
+      cosmic: {
+        id: 'cosmic',
+        label: 'Cosmic Indigo',
+        swatch: 'from-indigo-600 via-purple-600 to-pink-600',
+        pageBg: 'from-sky-100 via-indigo-50 to-amber-100',
+        bannerGradient: 'from-indigo-600 via-purple-600 to-pink-600',
+        accentHex: '#4F46E5',
+        accentLightHex: '#EEF2FF'
+      },
+      emerald: {
+        id: 'emerald',
+        label: 'Jungle Mint',
+        swatch: 'from-emerald-600 via-teal-600 to-cyan-600',
+        pageBg: 'from-emerald-100 via-teal-50 to-sky-100',
+        bannerGradient: 'from-emerald-600 via-teal-600 to-cyan-600',
+        accentHex: '#0D9488',
+        accentLightHex: '#F0FDFA'
+      },
+      sunset: {
+        id: 'sunset',
+        label: 'Solar Burst',
+        swatch: 'from-amber-500 via-orange-500 to-rose-500',
+        pageBg: 'from-amber-100 via-orange-50 to-rose-100',
+        bannerGradient: 'from-amber-500 via-orange-500 to-rose-500',
+        accentHex: '#EA580C',
+        accentLightHex: '#FFF7ED'
+      }
+    };
+
+    const STRENGTHS = {
+      creative: {
+        id: 'creative',
+        name: 'Creative Innovator',
+        shortName: 'Creator',
+        emoji: '🎨',
+        color: '#EC4899',
+        bgSoft: 'bg-pink-50',
+        borderSoft: 'border-pink-200',
+        description: {
+          '6-8': 'Your brain is a magical imagination factory! You love inventing stories, drawing, and finding colorful new ways to play.',
+          '9-11': 'You see possibilities where others see blank pages! Your original ideas, artistic flair, and storytelling turn ordinary moments into magic.',
+          '12-14': 'You possess high divergent thinking and creative vision—you naturally reimagine systems, craft compelling stories, and design fresh solutions.'
+        },
+        activities: {
+          '6-8': [
+            'Invent a 4-page comic book about a superhero pet',
+            'Build a cardboard castle or spaceship with secret rooms'
+          ],
+          '9-11': [
+            'Design and illustrate your own board game with custom rules',
+            'Write and record a short mystery podcast episode'
+          ],
+          '12-14': [
+            'Create a world-building concept bible or digital storyboard',
+            'Redesign an everyday object to make it 10x cooler and more useful'
+          ]
+        }
+      },
+      logical: {
+        id: 'logical',
+        name: 'Logical Problem-Solver',
+        shortName: 'Strategist',
+        emoji: '🧩',
+        color: '#3B82F6',
+        bgSoft: 'bg-blue-50',
+        borderSoft: 'border-blue-200',
+        description: {
+          '6-8': 'You are a super puzzle detective! You love figuring out how clues fit together and spotting clever patterns.',
+          '9-11': 'Your mind works like a master strategist! You enjoy cracking tough riddles, coding puzzles, and finding the smartest path to win.',
+          '12-14': 'You excel at analytical reasoning, pattern recognition, and strategic systems—breaking complex challenges down into clear, solvable steps.'
+        },
+        activities: {
+          '6-8': [
+            'Create a secret emoji code and challenge your family to crack it',
+            'Build a marble maze using paper tubes and tape'
+          ],
+          '9-11': [
+            'Program a playable mini-game in Scratch with score tracking',
+            'Design a 5-clue escape-room puzzle box for friends'
+          ],
+          '12-14': [
+            'Build an interactive logic game or cipher decoder in Python or JS',
+            'Master a strategy board game and analyze opening tactics'
+          ]
+        }
+      },
+      empathetic: {
+        id: 'empathetic',
+        name: 'Empathetic Helper',
+        shortName: 'Heart Hero',
+        emoji: '💖',
+        color: '#F43F5E',
+        bgSoft: 'bg-rose-50',
+        borderSoft: 'border-rose-200',
+        description: {
+          '6-8': 'You have a giant, caring heart! You notice when someone needs a friend and always try to make everyone feel included.',
+          '9-11': 'You have a superpower for understanding feelings! People trust you because you listen kindly and help everyone feel valued.',
+          '12-14': 'Your emotional intelligence allows you to read social dynamics deeply, mediate conflicts with care, and uplift the people around you.'
+        },
+        activities: {
+          '6-8': [
+            'Make cheerful "Thank You" cards for helpers in your neighborhood',
+            'Start a kindness jar where every good deed earns a colorful pom-pom'
+          ],
+          '9-11': [
+            'Organize a welcome kit for new students joining your class',
+            'Team up with family to bake treats for a local community helper'
+          ],
+          '12-14': [
+            'Launch a peer-support study buddy club or community service project',
+            'Interview an older relative and write down their favorite life stories'
+          ]
+        }
+      },
+      curious: {
+        id: 'curious',
+        name: 'Curious Explorer',
+        shortName: 'Explorer',
+        emoji: '🔭',
+        color: '#8B5CF6',
+        bgSoft: 'bg-violet-50',
+        borderSoft: 'border-violet-200',
+        description: {
+          '6-8': 'You love asking "Why?" and "How does that work?" Every bug, star, and kitchen experiment is an exciting adventure to you!',
+          '9-11': 'You are a true scientist at heart! You love testing experiments, exploring nature, and uncovering hidden secrets of the universe.',
+          '12-14': 'Driven by intellectual curiosity, you thrive on hypothesis-testing, scientific inquiry, and exploring unfamiliar ideas until you understand the root cause.'
+        },
+        activities: {
+          '6-8': [
+            'Go on a backyard nature safari and sketch 5 cool bugs or leaves',
+            'Do a fizzy baking-soda and vinegar volcano experiment'
+          ],
+          '9-11': [
+            'Grow sugar crystals in a jar and track daily changes in a lab log',
+            'Use a stargazing app to spot 3 constellations tonight'
+          ],
+          '12-14': [
+            'Design a controlled science experiment testing plant growth or water filtration',
+            'Research a weird deep-sea creature or space anomaly and present 5 wild facts'
+          ]
+        }
+      },
+      builder: {
+        id: 'builder',
+        name: 'Hands-On Builder',
+        shortName: 'Maker',
+        emoji: '🛠️',
+        color: '#F59E0B',
+        bgSoft: 'bg-amber-50',
+        borderSoft: 'border-amber-200',
+        description: {
+          '6-8': 'You love making things with your hands! Whether stacking blocks, crafting, or moving fast, you learn best by doing.',
+          '9-11': 'You are an awesome inventor and maker! You love taking ideas and turning them into real gadgets, models, and active challenges.',
+          '12-14': 'You possess strong kinesthetic and mechanical intuition—you learn by prototyping, engineering physical structures, and taking hands-on action.'
+        },
+        activities: {
+          '6-8': [
+            'Build the tallest tower possible using only dry spaghetti and marshmallows',
+            'Construct an indoor obstacle course using pillows and painter’s tape'
+          ],
+          '9-11': [
+            'Engineer a working rubber-band-powered car out of recycled bottles',
+            'Learn 3 useful camping knots and build a backyard blanket fort'
+          ],
+          '12-14': [
+            'Build a mechanical bridge from popsicle sticks and test how much weight it holds',
+            'Take apart an old broken gadget (safely!) to map out its internal gears and circuits'
+          ]
+        }
+      },
+      persistent: {
+        id: 'persistent',
+        name: 'Persistent Grit',
+        shortName: 'Finisher',
+        emoji: '🏔️',
+        color: '#10B981',
+        bgSoft: 'bg-emerald-50',
+        borderSoft: 'border-emerald-200',
+        description: {
+          '6-8': 'You never give up! Even when a game or puzzle is super tricky, you keep trying until you shout "I did it!"',
+          '9-11': 'You have unstoppable determination! Obstacles do not scare you—they just make you practice harder until you master the challenge.',
+          '12-14': 'Your resilience and grit set you apart. You treat setbacks as useful data and stick with long-term goals long after others quit.'
+        },
+        activities: {
+          '6-8': [
+            'Pick a tricky 100-piece puzzle and finish every single corner',
+            'Practice juggling two scarves or balls for 10 minutes a day for a week'
+          ],
+          '9-11': [
+            'Learn to solve one side (or all!) of a Rubik’s Cube step-by-step',
+            'Set a 7-day personal challenge—like reading 150 pages or 500 jump-ropes'
+          ],
+          '12-14': [
+            'Master a complex skill (origami dragon, coding project, or song) over 14 days',
+            'Keep a "Progress Over Perfection" journal tracking a tough personal milestone'
+          ]
+        }
+      },
+      communicator: {
+        id: 'communicator',
+        name: 'Master Communicator',
+        shortName: 'Storyteller',
+        emoji: '🎤',
+        color: '#06B6D4',
+        bgSoft: 'bg-cyan-50',
+        borderSoft: 'border-cyan-200',
+        description: {
+          '6-8': 'You explain things so clearly and love sharing exciting stories! People love listening whenever you talk.',
+          '9-11': 'You know how to bring ideas to life with words! Whether telling jokes, presenting, or writing, you connect easily with people.',
+          '12-14': 'You are an articulate communicator who can translate complex ideas into engaging stories, persuasive arguments, and clear explanations.'
+        },
+        activities: {
+          '6-8': [
+            'Put on a 3-minute puppet show or news report for your family',
+            'Teach a friend or sibling how to play your favorite game'
+          ],
+          '9-11': [
+            'Record a 2-minute "How It Works" video explaining your favorite topic',
+            'Write a funny short speech or persuasive pitch for a family movie night pick'
+          ],
+          '12-14': [
+            'Start a mini-zine, blog post, or video essay reviewing books, games, or tech',
+            'Practice a 3-minute TED-style talk on a topic you care deeply about'
+          ]
+        }
+      },
+      disciplined: {
+        id: 'disciplined',
+        name: 'Self-Disciplined Pro',
+        shortName: 'Organizer',
+        emoji: '🎯',
+        color: '#6366F1',
+        bgSoft: 'bg-indigo-50',
+        borderSoft: 'border-indigo-200',
+        description: {
+          '6-8': 'You are super reliable and focused! You love checking off lists, keeping things neat, and finishing your tasks on time.',
+          '9-11': 'You have awesome focus and self-control! You know how to plan ahead, organize your gear, and stay on track without reminders.',
+          '12-14': 'Your self-discipline and executive focus enable you to manage time wisely, build strong habits, and execute ambitious plans cleanly.'
+        },
+        activities: {
+          '6-8': [
+            'Create a colorful illustrated morning checklist for your bedroom wall',
+            'Sort your books, cards, or toys into an awesome museum display'
+          ],
+          '9-11': [
+            'Design a custom weekly planner with color-coded goals and reward stars',
+            'Plan and prep all ingredients for a family breakfast recipe'
+          ],
+          '12-14': [
+            'Build a personal habit tracker or digital workspace for your semester goals',
+            'Plan a full weekend family outing itinerary including budget and schedule'
+          ]
+        }
+      },
+      adaptable: {
+        id: 'adaptable',
+        name: 'Adaptable Shapeshifter',
+        shortName: 'Flex Hero',
+        emoji: '🌊',
+        color: '#14B8A6',
+        bgSoft: 'bg-teal-50',
+        borderSoft: 'border-teal-200',
+        description: {
+          '6-8': 'When plans suddenly change, you stay cool and find a fun new way to play! You roll with surprises like a superhero.',
+          '9-11': 'You are super flexible and quick-thinking! Rainy days or sudden rule changes never ruin your fun—you just improvise!',
+          '12-14': 'You thrive in dynamic, fast-changing environments. When unexpected obstacles appear, you pivot smoothly and turn surprises into advantages.'
+        },
+        activities: {
+          '6-8': [
+            'Play "Yes, And..." storytelling where each person adds a crazy twist',
+            'Grab 3 random household items and invent a brand-new indoor game'
+          ],
+          '9-11': [
+            'Try a "Mystery Ingredient" snack challenge using only what’s in the pantry',
+            'Play an improv theater game where you switch characters every 30 seconds'
+          ],
+          '12-14': [
+            'Run a rapid-fire design sprint: solve a problem in 15 minutes with random constraints',
+            'Learn the basics of a brand-new hobby or game outside your usual comfort zone'
+          ]
+        }
+      },
+      leader: {
+        id: 'leader',
+        name: 'Inspiring Leader',
+        shortName: 'Captain',
+        emoji: '👑',
+        color: '#EAB308',
+        bgSoft: 'bg-yellow-50',
+        borderSoft: 'border-yellow-200',
+        description: {
+          '6-8': 'You help teams work together happily! You know how to share jobs fairly and cheer everyone on to victory.',
+          '9-11': 'You are a natural team captain! You step up when a group needs direction, delegate fairly, and inspire everyone to do their best.',
+          '12-14': 'You bring vision, accountability, and encouragement to any team—aligning people’s individual strengths toward a shared mission.'
+        },
+        activities: {
+          '6-8': [
+            'Lead a backyard treasure hunt where every player gets a special role',
+            'Be the team captain for a family relay race'
+          ],
+          '9-11': [
+            'Organize a neighborhood mini-tournament or board game championship',
+            'Lead a group project by assigning roles based on each friend’s favorite skill'
+          ],
+          '12-14': [
+            'Captain a club, team event, or group hackathon and run a kickoff huddle',
+            'Organize a charity drive or school event from initial pitch to final celebration'
+          ]
+        }
+      }
+    };
+
+    const ALL_STRENGTH_IDS = Object.keys(STRENGTHS);
+
+    // ============================================================================
+    // 2. CURATED 26-QUESTION ADAPTIVE BANK (VARIABLE 2, 3, OR 4 OPTIONS)
+    // ============================================================================
+    const QUESTION_BANK = [
+      {
+        id: 'p1_mysterious_box',
+        phase: 1,
+        targetCategories: ['curious', 'logical', 'builder', 'creative'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'You find a glowing locked box under an old oak tree! What do you do first?',
+          '9-11': 'You discover a mysterious locked chest in the woods with strange symbols. What is your first move?',
+          '12-14': 'You uncover a sealed metallic case with engraved symbols in an old attic. How do you approach it first?'
+        },
+        options: [
+          {
+            emoji: '🔍',
+            text: {
+              '6-8': 'Look closely with a magnifying glass to see what it is made of!',
+              '9-11': 'Inspect the moss, hinges, and symbols to figure out where it came from.',
+              '12-14': 'Examine the materials, markings, and age clues to deduce its origin.'
+            },
+            weights: { curious: 4, persistent: 1 }
+          },
+          {
+            emoji: '🔢',
+            text: {
+              '6-8': 'Study the spinning number dials to crack the secret pattern!',
+              '9-11': 'Analyze the symbol sequence to decode the lock combination.',
+              '12-14': 'Map out the symbol frequency and test logical combinations systematically.'
+            },
+            weights: { logical: 4, disciplined: 1 }
+          },
+          {
+            emoji: '🛠️',
+            text: {
+              '6-8': 'Grab sticks and tools to build a clever lever to pop the latch!',
+              '9-11': 'Test the mechanical gears and craft a tool to release the latch.',
+              '12-14': 'Inspect the mechanical latch mechanism and prototype a tool to open it.'
+            },
+            weights: { builder: 4, adaptable: 1 }
+          },
+          {
+            emoji: '📖',
+            text: {
+              '6-8': 'Imagine a cool story about the space pirates who hid it there!',
+              '9-11': 'Sketch the symbols in a notebook and invent a legend about its owner.',
+              '12-14': 'Document the markings and brainstorm creative theories about its backstory.'
+            },
+            weights: { creative: 4, communicator: 1 }
+          }
+        ]
+      },
+      {
+        id: 'p1_team_challenge',
+        phase: 1,
+        targetCategories: ['leader', 'empathetic', 'communicator', 'disciplined'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'Your class is building a giant cardboard town, and everyone is talking at once! What do you do?',
+          '9-11': 'Your team has 30 minutes to build a giant fort, and people are arguing over ideas. How do you help?',
+          '12-14': 'Your group project is stalling because everyone has conflicting ideas and no clear plan. How do you step in?'
+        },
+        options: [
+          {
+            emoji: '👑',
+            text: {
+              '6-8': 'Give everyone a fun job so the whole team works together!',
+              '9-11': 'Step up as captain, combine the best ideas, and assign clear team roles.',
+              '12-14': 'Take the lead, align everyone on one shared vision, and delegate tasks.'
+            },
+            weights: { leader: 4, adaptable: 1 }
+          },
+          {
+            emoji: '💖',
+            text: {
+              '6-8': 'Make sure the quietest kid gets to share their idea too!',
+              '9-11': 'Calm everyone down and make sure every teammate feels heard and included.',
+              '12-14': 'Mediate the disagreement empathetically so quieter voices are respected.'
+            },
+            weights: { empathetic: 4, communicator: 1 }
+          },
+          {
+            emoji: '📋',
+            text: {
+              '6-8': 'Make a neat step-by-step checklist so we finish right on time!',
+              '9-11': 'Create a 30-minute timeline with checkpoints so nothing gets forgotten.',
+              '12-14': 'Organize a structured milestone schedule and track dependencies cleanly.'
+            },
+            weights: { disciplined: 4, logical: 1 }
+          },
+          {
+            emoji: '📣',
+            text: {
+              '6-8': 'Explain the coolest idea clearly so everyone gets super excited!',
+              '9-11': 'Pitch a clear, exciting summary that gets everyone cheering and agreeing.',
+              '12-14': 'Translate everyone’s scattered thoughts into one clear, persuasive pitch.'
+            },
+            weights: { communicator: 4, creative: 1 }
+          }
+        ]
+      },
+      {
+        id: 'p1_rainy_surprise',
+        phase: 1,
+        targetCategories: ['adaptable', 'persistent', 'creative', 'builder'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'Oh no! Rain cancels your outdoor picnic! How do you save the day?',
+          '9-11': 'A sudden thunderstorm cancels your outdoor game tournament. What do you do next?',
+          '12-14': 'A major outdoor event you planned for all week gets rained out at the last minute. How do you react?'
+        },
+        options: [
+          {
+            emoji: '🌊',
+            text: {
+              '6-8': 'Turn the living room into an indoor camping picnic in 2 minutes!',
+              '9-11': 'Instantly pivot and invent an awesome indoor tournament with new rules!',
+              '12-14': 'Adapt on the fly and redesign the entire event for an indoor space.'
+            },
+            weights: { adaptable: 4, leader: 1 }
+          },
+          {
+            emoji: '🏔️',
+            text: {
+              '6-8': 'Put on rain boots anyway—a little rain will not stop our adventure!',
+              '9-11': 'Refuse to give up—find a covered pavilion and keep the tournament going!',
+              '12-14': 'Stay determined, troubleshoot the weather obstacle, and push through.'
+            },
+            weights: { persistent: 4, disciplined: 1 }
+          },
+          {
+            emoji: '🎭',
+            text: {
+              '6-8': 'Put on a hilarious indoor talent show with costumes and music!',
+              '9-11': 'Turn the afternoon into a comedy improv and storytelling jam.',
+              '12-14': 'Launch an indoor creative showcase or tabletop game marathon instead.'
+            },
+            weights: { creative: 4, empathetic: 1 }
+          }
+        ]
+      },
+      {
+        id: 'p1_new_gadget',
+        phase: 1,
+        targetCategories: ['curious', 'builder', 'logical', 'persistent'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'Someone gives you a brand-new robot toy without instructions! What do you do?',
+          '9-11': 'You get a complex programmable kit with zero instruction manual. How do you figure it out?',
+          '12-14': 'You are handed an unfamiliar piece of hardware or software with no documentation. What is your instinct?'
+        },
+        options: [
+          {
+            emoji: '🔬',
+            text: {
+              '6-8': 'Press buttons one by one to see what cool noises and moves it makes!',
+              '9-11': 'Run mini-experiments on every sensor to discover what each part does.',
+              '12-14': 'Test inputs systematically and observe how the system responds.'
+            },
+            weights: { curious: 4, adaptable: 1 }
+          },
+          {
+            emoji: '⚙️',
+            text: {
+              '6-8': 'Snap the wheels and arms together right away to test it on the floor!',
+              '9-11': 'Start assembling the parts hands-on and see how the gears connect.',
+              '12-14': 'Dive straight into hands-on prototyping and physical assembly.'
+            },
+            weights: { builder: 4, creative: 1 }
+          },
+          {
+            emoji: '🧠',
+            text: {
+              '6-8': 'Look for matching colors and shapes so every piece goes in the right spot!',
+              '9-11': 'Map out the wiring logic and deduce the exact sequence before turning it on.',
+              '12-14': 'Reverse-engineer the architecture logically before executing a single step.'
+            },
+            weights: { logical: 4, disciplined: 1 }
+          },
+          {
+            emoji: '💪',
+            text: {
+              '6-8': 'Keep trying different ways until the robot dances across the room!',
+              '9-11': 'Keep debugging through trial and error until it works 100% smoothly.',
+              '12-14': 'Persist through every error message until you achieve full mastery.'
+            },
+            weights: { persistent: 4, leader: 1 }
+          }
+        ]
+      },
+      {
+        id: 'p1_talent_booth',
+        phase: 1,
+        targetCategories: ['communicator', 'empathetic', 'leader', 'disciplined'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'Your school is having a giant Fun Fair! Which job sounds the most awesome to you?',
+          '9-11': 'You are helping run a booth at your school festival. Which role do you pick?',
+          '12-14': 'You are organizing a major school showcase. Which responsibility do you naturally gravitate toward?'
+        },
+        options: [
+          {
+            emoji: '🎙️',
+            text: {
+              '6-8': 'Using the microphone to welcome guests and tell fun jokes!',
+              '9-11': 'Hosting the booth, explaining the game rules, and hyping up the crowd!',
+              '12-14': 'Serving as the MC and public spokesperson presenting the showcase.'
+            },
+            weights: { communicator: 4, adaptable: 1 }
+          },
+          {
+            emoji: '🤗',
+            text: {
+              '6-8': 'Helping younger kids play so nobody feels shy or left out!',
+              '9-11': 'Making sure shy visitors feel welcome and cheering everyone on.',
+              '12-14': 'Supporting guests and teammates so everyone has an inclusive experience.'
+            },
+            weights: { empathetic: 4, persistent: 1 }
+          },
+          {
+            emoji: '📊',
+            text: {
+              '6-8': 'Counting all the prize tickets and keeping the prize table super tidy!',
+              '9-11': 'Managing the prize inventory, schedule shifts, and score sheet.',
+              '12-14': 'Running logistics, supply tracking, and timing so everything runs smoothly.'
+            },
+            weights: { disciplined: 4, logical: 1 }
+          },
+          {
+            emoji: '🚀',
+            text: {
+              '6-8': 'Being the booth captain who helps everyone know where to go!',
+              '9-11': 'Coordinating the whole booth team and solving problems as they pop up.',
+              '12-14': 'Directing the overall team strategy and keeping morale high under pressure.'
+            },
+            weights: { leader: 4, builder: 1 }
+          }
+        ]
+      },
+      {
+        id: 'p1_super_treehouse',
+        phase: 1,
+        targetCategories: ['creative', 'builder', 'curious', 'adaptable'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'You get to design the ultimate secret clubhouse! What makes yours special?',
+          '9-11': 'You are designing an ultimate headquarters for your friends. What is your top feature?',
+          '12-14': 'If you could design an innovation lab from scratch, what would be its standout feature?'
+        },
+        options: [
+          {
+            emoji: '🌈',
+            text: {
+              '6-8': 'Glow-in-the-dark murals, secret trapdoors, and a rainbow slide!',
+              '9-11': 'Custom wall art, hidden bookshelves, and a themed storytelling corner.',
+              '12-14': 'An inspiring aesthetic studio built for art, music, and wild brainstorming.'
+            },
+            weights: { creative: 4, communicator: 1 }
+          },
+          {
+            emoji: '🔨',
+            text: {
+              '6-8': 'A pulley elevator you built yourself to lift snacks up high!',
+              '9-11': 'A working rope-and-pulley lift and a workbench full of real tools.',
+              '12-14': 'A full fabrication workshop with tools, electronics, and modular furniture.'
+            },
+            weights: { builder: 4, persistent: 1 }
+          },
+          {
+            emoji: '🔭',
+            text: {
+              '6-8': 'A roof window with a big telescope to watch stars and birds!',
+              '9-11': 'A rooftop observatory deck with a telescope and weather station.',
+              '12-14': 'A rooftop science deck equipped for astronomy, botany, and experiments.'
+            },
+            weights: { curious: 4, logical: 1 }
+          }
+        ]
+      },
+      {
+        id: 'p2_creative_logical',
+        phase: 2,
+        targetCategories: ['creative', 'logical'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'You are inventing a brand-new board game! Which part is the most fun to make?',
+          '9-11': 'You are creating a brand-new video game level. What do you spend the most time designing?',
+          '12-14': 'You are designing an original strategy game. Which design layer excites you most?'
+        },
+        options: [
+          {
+            emoji: '🐉',
+            text: {
+              '6-8': 'Drawing silly monsters, magical lands, and colorful game cards!',
+              '9-11': 'Inventing the fantasy characters, art style, and epic backstory!',
+              '12-14': 'Crafting the visual aesthetic, lore, and immersive world-building.'
+            },
+            weights: { creative: 4, communicator: 1 }
+          },
+          {
+            emoji: '♟️',
+            text: {
+              '6-8': 'Making sure the rules are super fair and clever traps work!',
+              '9-11': 'Balancing the point system, secret shortcuts, and win conditions!',
+              '12-14': 'Engineering balanced game mechanics, probability curves, and logic trees.'
+            },
+            weights: { logical: 4, disciplined: 1 }
+          },
+          {
+            emoji: '🎲',
+            text: {
+              '6-8': 'Adding surprise mystery cards that change the game mid-round!',
+              '9-11': 'Building wild twist cards that force players to adapt their strategy!',
+              '12-14': 'Designing dynamic event cards that keep players constantly adapting.'
+            },
+            weights: { adaptable: 3, creative: 2, logical: 1 }
+          }
+        ]
+      },
+      {
+        id: 'p2_curious_builder',
+        phase: 2,
+        targetCategories: ['curious', 'builder'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'You want to build a boat that floats in the bathtub carrying 10 coins! How do you do it?',
+          '9-11': 'You enter an egg-drop engineering contest from a second-floor balcony. What is your plan?',
+          '12-14': 'You are tasked with designing a wind-powered vehicle using recycled materials. How do you start?'
+        },
+        options: [
+          {
+            emoji: '🧪',
+            text: {
+              '6-8': 'Test different shapes in water first to learn why wide boats float best!',
+              '9-11': 'Research air resistance and test different parachute shapes before building.',
+              '12-14': 'Run aerodynamic tests on blade angles to gather data before final assembly.'
+            },
+            weights: { curious: 4, logical: 1 }
+          },
+          {
+            emoji: '✂️',
+            text: {
+              '6-8': 'Start folding foil, taping straws, and building right away!',
+              '9-11': 'Grab cardboard, straws, and rubber bands and build a shock-absorbing cage!',
+              '12-14': 'Prototype the chassis hands-on and iterate on the physical axle friction.'
+            },
+            weights: { builder: 4, adaptable: 1 }
+          },
+          {
+            emoji: '🔁',
+            text: {
+              '6-8': 'If it sinks, add more floats and try again until all 10 coins stay dry!',
+              '9-11': 'Run 10 test drops, reinforce weak spots each time, and never quit!',
+              '12-14': 'Test, fail, reinforce, and refine through repeated trials until it succeeds.'
+            },
+            weights: { persistent: 4, builder: 2 }
+          }
+        ]
+      },
+      {
+        id: 'p2_empathetic_leader',
+        phase: 2,
+        targetCategories: ['empathetic', 'leader'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'During a relay race, one teammate drops the baton and feels super sad. What do you do?',
+          '9-11': 'Your team is losing at halftime and players are blaming each other. What do you say?',
+          '12-14': 'During a high-stakes team competition, a teammate makes a costly mistake and wants to quit. How do you respond?'
+        },
+        options: [
+          {
+            emoji: '🤗',
+            text: {
+              '6-8': 'Give them a high-five and say, "It’s okay! Mistakes happen to everyone!"',
+              '9-11': 'Check in on how they feel first and remind them we win and lose together.',
+              '12-14': 'Validate their feelings privately so they feel supported rather than judged.'
+            },
+            weights: { empathetic: 4, communicator: 1 }
+          },
+          {
+            emoji: '🔥',
+            text: {
+              '6-8': 'Rally the whole team to cheer loud and sprint twice as fast together!',
+              '9-11': 'Call a quick huddle, reset the game plan, and fire up the team’s confidence!',
+              '12-14': 'Lead a focused huddle to refocus energy, adjust strategy, and rally the squad.'
+            },
+            weights: { leader: 4, persistent: 1 }
+          },
+          {
+            emoji: '🔄',
+            text: {
+              '6-8': 'Switch spots in line so everyone gets an easier, happier turn!',
+              '9-11': 'Swap positions smartly so everyone plays to their favorite strength.',
+              '12-14': 'Reassign roles dynamically to play to each teammate’s confidence.'
+            },
+            weights: { adaptable: 3, leader: 2, empathetic: 1 }
+          }
+        ]
+      },
+      {
+        id: 'p2_persistent_disciplined',
+        phase: 2,
+        targetCategories: ['persistent', 'disciplined'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'You want to learn a super tricky song on an instrument or a cool magic trick! How do you practice?',
+          '9-11': 'You have two weeks to prepare for a big belt test, recital, or tournament. How do you train?',
+          '12-14': 'You set an ambitious goal that requires two weeks of daily preparation. What is your approach?'
+        },
+        options: [
+          {
+            emoji: '📅',
+            text: {
+              '6-8': 'Practice every day at the exact same time and put a star on my chart!',
+              '9-11': 'Follow a daily 20-minute schedule breaking the routine into neat parts.',
+              '12-14': 'Stick to a structured daily time-block schedule with measurable milestones.'
+            },
+            weights: { disciplined: 4, logical: 1 }
+          },
+          {
+            emoji: '🧗',
+            text: {
+              '6-8': 'Keep practicing the hardest part over and over until my fingers get it!',
+              '9-11': 'Refuse to stop when it gets frustrating—keep repeating the toughest section!',
+              '12-14': 'Push through plateaus relentlessly, drilling weak points until mastered.'
+            },
+            weights: { persistent: 4, builder: 1 }
+          },
+          {
+            emoji: '🎬',
+            text: {
+              '6-8': 'Perform it for my stuffed animals or family to practice explaining it!',
+              '9-11': 'Record myself practicing and explain each step aloud like a coach.',
+              '12-14': 'Teach the technique aloud or film progress updates to sharpen clarity.'
+            },
+            weights: { communicator: 3, disciplined: 2 }
+          }
+        ]
+      },
+      {
+        id: 'p2_communicator_creative',
+        phase: 2,
+        targetCategories: ['communicator', 'creative'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'You just watched the coolest movie ever and want to tell your best friend about it! How do you tell them?',
+          '9-11': 'You have to give a 3-minute book or movie review to your class. How do you make it unforgettable?',
+          '12-14': 'You are pitching an original idea to a panel of judges. How do you capture their attention?'
+        },
+        options: [
+          {
+            emoji: '🎭',
+            text: {
+              '6-8': 'Act out all the funny character voices and sound effects!',
+              '9-11': 'Perform an expressive story with dramatic pauses and funny impressions!',
+              '12-14': 'Deliver a dynamic, high-energy narrative hook that connects emotionally.'
+            },
+            weights: { communicator: 4, empathetic: 1 }
+          },
+          {
+            emoji: '🎨',
+            text: {
+              '6-8': 'Draw a giant poster showing the coolest scenes and secret gadgets!',
+              '9-11': 'Create custom visual props, comic panels, or an animated slide deck!',
+              '12-14': 'Design an original visual prototype or multimedia storyboard to show, not tell.'
+            },
+            weights: { creative: 4, builder: 1 }
+          },
+          {
+            emoji: '⚡',
+            text: {
+              '6-8': 'Change your story on the spot based on what makes your friend laugh most!',
+              '9-11': 'Read the room and improvise jokes whenever classmates look curious!',
+              '12-14': 'Read audience reactions in real time and pivot your examples dynamically.'
+            },
+            weights: { adaptable: 3, communicator: 2 }
+          }
+        ]
+      },
+      {
+        id: 'p2_logical_disciplined',
+        phase: 2,
+        targetCategories: ['logical', 'disciplined'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'You have a giant bucket of 500 mixed LEGO bricks! What do you do first?',
+          '9-11': 'You are organizing a huge trading card or digital file collection. What is your system?',
+          '12-14': 'You inherit a messy database of 1,000 mixed records that need to be usable fast. How do you tackle it?'
+        },
+        options: [
+          {
+            emoji: '🗂️',
+            text: {
+              '6-8': 'Sort every single brick by color and size into neat little piles!',
+              '9-11': 'Build a strict category-by-category filing system and label every bin.',
+              '12-14': 'Establish strict naming conventions and systematically sort every folder.'
+            },
+            weights: { disciplined: 4, builder: 1 }
+          },
+          {
+            emoji: '🧮',
+            text: {
+              '6-8': 'Count the special wheels and hinges first to see what vehicles you can build!',
+              '9-11': 'Analyze which rare pieces you have and map out optimal combinations.',
+              '12-14': 'Write smart filter rules and pattern queries to group items automatically.'
+            },
+            weights: { logical: 4, curious: 1 }
+          },
+          {
+            emoji: '🏰',
+            text: {
+              '6-8': 'Grab handfuls of mixed colors and invent a wild rainbow spaceship!',
+              '9-11': 'Skip sorting and start sculpting an imaginative hybrid creation right away!',
+              '12-14': 'Spot unexpected combinations in the mess and remix them into something new.'
+            },
+            weights: { creative: 3, adaptable: 2 }
+          }
+        ]
+      },
+      {
+        id: 'p2_adaptable_leader',
+        phase: 2,
+        targetCategories: ['adaptable', 'leader'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'Halfway through building a sandcastle, a big wave washes part of it away! What do you tell your team?',
+          '9-11': 'Minutes before your group presentation, the projector breaks! As team leader, what do you do?',
+          '12-14': 'Midway through a team hackathon, a core requirement changes completely. How do you lead the pivot?'
+        },
+        options: [
+          {
+            emoji: '🏄',
+            text: {
+              '6-8': '"Awesome! Now we have a real moat—let’s turn it into a pirate island!"',
+              '9-11': '"No problem! Let’s turn this into an interactive live demo without slides!"',
+              '12-14': 'Stay calm, reframe the surprise as an opportunity, and improvise a fresh angle.'
+            },
+            weights: { adaptable: 4, creative: 1 }
+          },
+          {
+            emoji: '🧭',
+            text: {
+              '6-8': '"Everyone grab buckets—Team A builds the wall, Team B digs the tunnel!"',
+              '9-11': 'Quickly assign new speaking roles so every teammate knows their exact part.',
+              '12-14': 'Re-align the team immediately, re-scope tasks, and keep everyone moving forward.'
+            },
+            weights: { leader: 4, disciplined: 1 }
+          },
+          {
+            emoji: '🗣️',
+            text: {
+              '6-8': 'Use your biggest, clearest voice to tell the story so everyone can hear!',
+              '9-11': 'Step up and paint such a vivid word picture that nobody misses the slides!',
+              '12-14': 'Deliver a crystal-clear verbal walkthrough that holds the audience’s focus.'
+            },
+            weights: { communicator: 3, leader: 2 }
+          }
+        ]
+      },
+      {
+        id: 'p2_curious_communicator',
+        phase: 2,
+        targetCategories: ['curious', 'communicator'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'You just learned an amazing secret fact about octopuses having three hearts! What do you do next?',
+          '9-11': 'You discover a fascinating science trick or historical mystery. What is your next move?',
+          '12-14': 'You uncover a surprising insight while researching a topic. How do you follow up?'
+        },
+        options: [
+          {
+            emoji: '🔎',
+            text: {
+              '6-8': 'Ask five more questions: "Do they have blue blood too? How fast do they swim?"',
+              '9-11': 'Dive deeper into books and videos to uncover every related scientific detail!',
+              '12-14': 'Follow the rabbit hole to verify primary sources and test deeper questions.'
+            },
+            weights: { curious: 4, logical: 1 }
+          },
+          {
+            emoji: '📢',
+            text: {
+              '6-8': 'Run to tell everyone at dinner and quiz them to see if they can guess!',
+              '9-11': 'Turn it into a fun trivia challenge or mini-presentation to amaze your friends!',
+              '12-14': 'Craft a clear, engaging explanation or short video to share the insight with others.'
+            },
+            weights: { communicator: 4, empathetic: 1 }
+          }
+        ]
+      },
+      {
+        id: 'p2_builder_disciplined',
+        phase: 2,
+        targetCategories: ['builder', 'disciplined'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'You are baking cupcakes or building a model airplane! How do you work?',
+          '9-11': 'You are assembling a 300-piece mechanical model kit. What is your style?',
+          '12-14': 'You are building a complex physical or hardware project from scratch. How do you manage the build?'
+        },
+        options: [
+          {
+            emoji: '📐',
+            text: {
+              '6-8': 'Line up all the ingredients and tools neatly before starting Step 1!',
+              '9-11': 'Check off every step in exact order and double-check every joint.',
+              '12-14': 'Follow a precise blueprint, measure twice, and verify each stage cleanly.'
+            },
+            weights: { disciplined: 4, logical: 1 }
+          },
+          {
+            emoji: '🔧',
+            text: {
+              '6-8': 'Get hands-on right away and add extra cool wings or sprinkles!',
+              '9-11': 'Jump into building with your hands and customize the parts as you go!',
+              '12-14': 'Learn through tactile experimentation, tweaking mechanics directly by hand.'
+            },
+            weights: { builder: 4, creative: 1 }
+          },
+          {
+            emoji: '🛠️',
+            text: {
+              '6-8': 'If a piece pops off, patiently fix it until it stays super strong!',
+              '9-11': 'Keep patiently sanding and fitting stubborn gears until they spin smoothly.',
+              '12-14': 'Troubleshoot mechanical friction persistently until every joint runs smoothly.'
+            },
+            weights: { persistent: 3, builder: 2 }
+          }
+        ]
+      },
+      {
+        id: 'p2_empathetic_communicator',
+        phase: 2,
+        targetCategories: ['empathetic', 'communicator'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'A new kid joins your class and looks nervous at recess. How do you help?',
+          '9-11': 'Two close friends are having a misunderstanding and stopped talking. What do you do?',
+          '12-14': 'Two teammates are misinterpreting each other’s messages and getting frustrated. How do you help?'
+        },
+        options: [
+          {
+            emoji: '💝',
+            text: {
+              '6-8': 'Sit beside them, smile warmly, and invite them to play whatever they like!',
+              '9-11': 'Listen quietly to each friend’s feelings with kindness and zero judgment.',
+              '12-14': 'Listen empathetically to both perspectives so each person feels understood.'
+            },
+            weights: { empathetic: 4, adaptable: 1 }
+          },
+          {
+            emoji: '💬',
+            text: {
+              '6-8': 'Introduce them to everyone and explain all the fun playground games!',
+              '9-11': 'Help them talk it out clearly so both sides understand what the other meant.',
+              '12-14': 'Reframe both viewpoints clearly and calmly to bridge the communication gap.'
+            },
+            weights: { communicator: 4, leader: 1 }
+          }
+        ]
+      },
+      {
+        id: 'p2_persistent_adaptable',
+        phase: 2,
+        targetCategories: ['persistent', 'adaptable'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'You are playing a video game or obstacle course and keep getting stuck at the same jump! What do you do?',
+          '9-11': 'Your science fair experiment fails the night before presentations! What is your move?',
+          '12-14': 'Your project prototype crashes right before a deadline. How do you handle the crunch?'
+        },
+        options: [
+          {
+            emoji: '🔥',
+            text: {
+              '6-8': 'Try that exact jump 20 times in a row until I finally land it!',
+              '9-11': 'Stay up determined to fix the original experiment and make it work!',
+              '12-14': 'Lock in with relentless focus and debug the root issue until it passes.'
+            },
+            weights: { persistent: 4, disciplined: 1 }
+          },
+          {
+            emoji: '🦎',
+            text: {
+              '6-8': 'Find a secret bouncy spring or try a totally different path around it!',
+              '9-11': 'Pivot fast—turn the unexpected result into a cool "Why Did This Happen?" display!',
+              '12-14': 'Pivot rapidly to a reliable backup approach and reframe what you discovered.'
+            },
+            weights: { adaptable: 4, creative: 1 }
+          },
+          {
+            emoji: '🧩',
+            text: {
+              '6-8': 'Stop and count the timing rhythm so I jump at the exact right second!',
+              '9-11': 'Analyze the variables step-by-step to isolate the exact cause of the failure.',
+              '12-14': 'Isolate variables systematically to diagnose the exact failure point.'
+            },
+            weights: { logical: 3, persistent: 2 }
+          }
+        ]
+      },
+      {
+        id: 'p2_curious_logical',
+        phase: 2,
+        targetCategories: ['curious', 'logical'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'You see footprints in the mud in your backyard! How do you solve the mystery?',
+          '9-11': 'You find a strange coded message tucked inside an old library book. What do you do?',
+          '12-14': 'You notice an unexplained pattern in a set of nature observations or data. What excites you more?'
+        },
+        options: [
+          {
+            emoji: '🐾',
+            text: {
+              '6-8': 'Follow the trail through the bushes to discover what animal made them!',
+              '9-11': 'Investigate the book’s history and explore who checked it out before you.',
+              '12-14': 'Explore the wider environment to ask new "why" questions and form hypotheses.'
+            },
+            weights: { curious: 4, builder: 1 }
+          },
+          {
+            emoji: '🔐',
+            text: {
+              '6-8': 'Count the toes and measure the steps to match them to an animal chart!',
+              '9-11': 'Use letter-frequency patterns to crack the cipher key step-by-step!',
+              '12-14': 'Build a mathematical or logical model to prove the exact pattern rule.'
+            },
+            weights: { logical: 4, persistent: 1 }
+          }
+        ]
+      },
+      {
+        id: 'p2_builder_creative',
+        phase: 2,
+        targetCategories: ['builder', 'creative'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'You have a giant empty refrigerator box! What does it become?',
+          '9-11': 'You get a box of craft supplies, motors, and paint for a maker challenge. What do you create?',
+          '12-14': 'You have a weekend to build something original for an innovation showcase. What do you make?'
+        },
+        options: [
+          {
+            emoji: '🚀',
+            text: {
+              '6-8': 'A painted submarine with portholes, jellyfish drawings, and a pretend story!',
+              '9-11': 'An imaginative interactive diorama telling an original sci-fi story!',
+              '12-14': 'An expressive kinetic art piece or interactive storytelling installation.'
+            },
+            weights: { creative: 4, communicator: 1 }
+          },
+          {
+            emoji: '⚙️',
+            text: {
+              '6-8': 'A working marble rollercoaster with cardboard ramps and flaps!',
+              '9-11': 'A motorized contraption with moving gears, switches, and sturdy joints!',
+              '12-14': 'A functional mechanical prototype engineered to perform a real physical task.'
+            },
+            weights: { builder: 4, logical: 1 }
+          }
+        ]
+      },
+      {
+        id: 'p2_leader_disciplined',
+        phase: 2,
+        targetCategories: ['leader', 'disciplined'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'Your family is packing for a camping trip! How do you help get everyone ready?',
+          '9-11': 'Your club is organizing a charity bake sale or game night. How do you make it succeed?',
+          '12-14': 'You are co-directing a multi-week team project. How do you keep everything running at peak performance?'
+        },
+        options: [
+          {
+            emoji: '📣',
+            text: {
+              '6-8': 'Cheer everyone on and give each family member a packing mission!',
+              '9-11': 'Motivate the team, assign roles, and keep everyone excited about the goal!',
+              '12-14': 'Inspire ownership across the team, resolve blockers, and drive momentum.'
+            },
+            weights: { leader: 4, communicator: 1 }
+          },
+          {
+            emoji: '✅',
+            text: {
+              '6-8': 'Write a master checklist so nobody forgets toothbrushes or flashlights!',
+              '9-11': 'Build a detailed supply list, budget sheet, and shift schedule.',
+              '12-14': 'Maintain a rigorous milestone tracker, budget log, and quality checklist.'
+            },
+            weights: { disciplined: 4, logical: 1 }
+          }
+        ]
+      },
+      {
+        id: 'p3_art_vs_rules',
+        phase: 3,
+        targetCategories: ['creative', 'logical', 'disciplined'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'Hero Choice! If you could only pick ONE superpower for today, which do you choose?',
+          '9-11': 'Final Showdown! You can only pick ONE power for your next big quest. Which fits you better?',
+          '12-14': 'Trade-Off Dilemma: When solving a tough challenge, which instinct wins out for you?'
+        },
+        options: [
+          {
+            emoji: '✨',
+            text: {
+              '6-8': 'Inventing brand-new magical ideas nobody has ever seen before!',
+              '9-11': 'Breaking the mold with wild, original ideas nobody else thought of!',
+              '12-14': 'Inventing unconventional, out-of-the-box concepts from pure imagination.'
+            },
+            weights: { creative: 5 }
+          },
+          {
+            emoji: '🧠',
+            text: {
+              '6-8': 'Solving the trickiest puzzle with super-smart brainpower!',
+              '9-11': 'Cracking complex logic puzzles with pure strategy and precision!',
+              '12-14': 'Analyzing the system logically to find the most mathematically optimal move.'
+            },
+            weights: { logical: 5 }
+          }
+        ]
+      },
+      {
+        id: 'p3_heart_vs_captain',
+        phase: 3,
+        targetCategories: ['empathetic', 'leader', 'communicator'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'Your team is about to play a big game! Which trophy would make you proudest?',
+          '9-11': 'At the end of a big team adventure, which compliment means the most to you?',
+          '12-14': 'In any collaborative group, what impact do you care most about leaving behind?'
+        },
+        options: [
+          {
+            emoji: '💗',
+            text: {
+              '6-8': '"You were the kindest friend who made everyone feel happy and safe!"',
+              '9-11': '"You noticed how everyone felt and made sure nobody was left behind!"',
+              '12-14': '"You created a supportive space where every person felt genuinely valued."'
+            },
+            weights: { empathetic: 5 }
+          },
+          {
+            emoji: '🏆',
+            text: {
+              '6-8': '"You were an awesome captain who led the team to victory!"',
+              '9-11': '"You stepped up, organized the team, and inspired us to win!"',
+              '12-14': '"You provided decisive direction and rallied the team to achieve the mission."'
+            },
+            weights: { leader: 5 }
+          },
+          {
+            emoji: '🎤',
+            text: {
+              '6-8': '"You explained our plan so clearly that everyone understood right away!"',
+              '9-11': '"Your storytelling and ideas brought the whole group together!"',
+              '12-14': '"Your clear communication aligned everyone and made complex ideas effortless."'
+            },
+            weights: { communicator: 5 }
+          }
+        ]
+      },
+      {
+        id: 'p3_why_vs_build',
+        phase: 3,
+        targetCategories: ['curious', 'builder'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'You find a cool clockwork toy! Do you want to know WHY it ticks, or BUILD a bigger one?',
+          '9-11': 'You have one free afternoon in a maker lab. Which excites you more?',
+          '12-14': 'Choose your ideal mode of discovery:'
+        },
+        options: [
+          {
+            emoji: '🔭',
+            text: {
+              '6-8': 'Discovering WHY it ticks and asking 100 science questions about it!',
+              '9-11': 'Running experiments to uncover the hidden science behind how it works!',
+              '12-14': 'Investigating the underlying scientific principles and testing hypotheses.'
+            },
+            weights: { curious: 5 }
+          },
+          {
+            emoji: '🛠️',
+            text: {
+              '6-8': 'Grabbing tools and parts to BUILD an even cooler machine with my hands!',
+              '9-11': 'Building a working physical invention from scratch with real tools!',
+              '12-14': 'Engineering and constructing a tangible, working prototype hands-on.'
+            },
+            weights: { builder: 5 }
+          }
+        ]
+      },
+      {
+        id: 'p3_grit_vs_flex',
+        phase: 3,
+        targetCategories: ['persistent', 'adaptable', 'disciplined'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'A giant boulder blocks your adventure path! Which hero move do you use?',
+          '9-11': 'When a tough challenge blocks your goal, what is your signature superpower?',
+          '12-14': 'Under pressure, which personal strength defines you most?'
+        },
+        options: [
+          {
+            emoji: '🏔️',
+            text: {
+              '6-8': 'Keep pushing and climbing step-by-step until I conquer that boulder!',
+              '9-11': 'Unstoppable Grit: Never quitting no matter how many tries it takes!',
+              '12-14': 'Relentless Persistence: Outlasting obstacles through sheer determination.'
+            },
+            weights: { persistent: 5 }
+          },
+          {
+            emoji: '🌊',
+            text: {
+              '6-8': 'Find a cool secret river path around it and turn it into a boat ride!',
+              '9-11': 'Instant Adaptability: Pivoting fast and turning surprises into wins!',
+              '12-14': 'Agile Adaptability: Pivoting effortlessly when conditions suddenly shift.'
+            },
+            weights: { adaptable: 5 }
+          },
+          {
+            emoji: '🎯',
+            text: {
+              '6-8': 'Follow my neat step-by-step plan so everything goes right on schedule!',
+              '9-11': 'Laser Focus: Sticking to my organized plan without getting distracted!',
+              '12-14': 'Self-Discipline: Executing a structured plan with consistency and focus.'
+            },
+            weights: { disciplined: 5 }
+          }
+        ]
+      },
+      {
+        id: 'p3_plan_vs_improv',
+        phase: 3,
+        targetCategories: ['disciplined', 'adaptable', 'creative'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'You are going on a big adventure! Do you pack a neat checklist or make it up as you go?',
+          '9-11': 'Which style feels more like the REAL you?',
+          '12-14': 'Which working style produces your best results?'
+        },
+        options: [
+          {
+            emoji: '📋',
+            text: {
+              '6-8': 'Having a super neat plan and checking off every single step!',
+              '9-11': 'Planning ahead carefully so I am prepared for every detail!',
+              '12-14': 'Having a well-structured roadmap, clear checklists, and steady habits.'
+            },
+            weights: { disciplined: 5 }
+          },
+          {
+            emoji: '⚡',
+            text: {
+              '6-8': 'Jumping into surprises and inventing cool ideas on the spot!',
+              '9-11': 'Improvising on the fly and reacting fast to whatever happens!',
+              '12-14': 'Staying flexible, improvising creatively, and adapting in real time.'
+            },
+            weights: { adaptable: 4, creative: 2 }
+          }
+        ]
+      },
+      {
+        id: 'p3_speak_vs_solve',
+        phase: 3,
+        targetCategories: ['communicator', 'logical', 'builder'],
+        ageGroups: ['6-8', '9-11', '12-14'],
+        prompt: {
+          '6-8': 'Last Quest! Your hero team found a treasure—what do you do first?',
+          '9-11': 'Final Hero Question! Which role would you pick on a space exploration crew?',
+          '12-14': 'Final Calibration: Which role on an elite innovation team feels most natural to you?'
+        },
+        options: [
+          {
+            emoji: '📡',
+            text: {
+              '6-8': 'Send an exciting radio message back to Earth telling the whole story!',
+              '9-11': 'Chief Communications Officer: Sharing discoveries and uniting the crew!',
+              '12-14': 'Lead Storyteller & Strategist: Articulating the vision and persuading others.'
+            },
+            weights: { communicator: 5 }
+          },
+          {
+            emoji: '🧭',
+            text: {
+              '6-8': 'Decode the star map computer to chart the smartest route home!',
+              '9-11': 'Chief Navigation & Logic Officer: Solving orbital puzzles and systems!',
+              '12-14': 'Systems Architect: Solving complex technical and analytical problems.'
+            },
+            weights: { logical: 5 }
+          },
+          {
+            emoji: '🚀',
+            text: {
+              '6-8': 'Tune up the rocket boosters with wrenches so the ship flies super fast!',
+              '9-11': 'Chief Flight Engineer: Building and repairing the spacecraft hands-on!',
+              '12-14': 'Lead Prototyping Engineer: Building and testing physical solutions.'
+            },
+            weights: { builder: 5 }
+          }
+        ]
+      }
+    ];
+
+    // ============================================================================
+    // 3. ADAPTIVE BRANCHING ENGINE & EXACT PERCENTAGE CALCULATOR
+    // ============================================================================
+    const TOTAL_QUESTIONS = 20;
+
+    const INITIAL_SCORES = {
+      creative: 0,
+      logical: 0,
+      empathetic: 0,
+      curious: 0,
+      builder: 0,
+      persistent: 0,
+      communicator: 0,
+      disciplined: 0,
+      adaptable: 0,
+      leader: 0
+    };
+
+    function getTopStrengths(scores, count) {
+      return [...ALL_STRENGTH_IDS]
+        .sort((a, b) => scores[b] - scores[a])
+        .slice(0, count);
+    }
+
+    function selectNextQuestion(stepIndex, currentScores, askedIds) {
+      const targetPhase = stepIndex < 5 ? 1 : stepIndex < 15 ? 2 : 3;
+
+      const availableInPhase = QUESTION_BANK.filter(
+        (q) => q.phase === targetPhase && !askedIds.has(q.id)
+      );
+
+      const pool =
+        availableInPhase.length > 0
+          ? availableInPhase
+          : QUESTION_BANK.filter((q) => !askedIds.has(q.id));
+
+      if (pool.length === 0) {
+        return QUESTION_BANK[stepIndex % QUESTION_BANK.length];
+      }
+
+      if (targetPhase === 1) {
+        const lowestScoring = new Set(getTopStrengths(currentScores, 10).slice(-4));
+        const scoredPool = pool.map((q) => {
+          const overlap = q.targetCategories.filter((cat) => lowestScoring.has(cat)).length;
+          return { q, weight: overlap * 3 + Math.random() * 2 };
+        });
+        scoredPool.sort((a, b) => b.weight - a.weight);
+        return scoredPool[0].q;
+      }
+
+      if (targetPhase === 2) {
+        const topThree = new Set(getTopStrengths(currentScores, 3));
+        const scoredPool = pool.map((q) => {
+          const matchCount = q.targetCategories.filter((cat) => topThree.has(cat)).length;
+          return { q, weight: matchCount * 5 + Math.random() * 1.5 };
+        });
+        scoredPool.sort((a, b) => b.weight - a.weight);
+        return scoredPool[0].q;
+      }
+
+      const topTwo = new Set(getTopStrengths(currentScores, 2));
+      const scoredPool = pool.map((q) => {
+        const matchCount = q.targetCategories.filter((cat) => topTwo.has(cat)).length;
+        return { q, weight: matchCount * 6 + Math.random() };
+      });
+      scoredPool.sort((a, b) => b.weight - a.weight);
+      return scoredPool[0].q;
+    }
+
+    function calculateExactPercentages(scores) {
+      const sorted = [...ALL_STRENGTH_IDS].sort((a, b) => scores[b] - scores[a]);
+      const activeIds = sorted.filter((id, idx) => scores[id] > 0 || idx < 4);
+
+      const totalPoints = activeIds.reduce((sum, id) => sum + Math.max(scores[id], 1), 0);
+
+      const rawItems = activeIds.map((id) => {
+        const effectiveScore = Math.max(scores[id], 1);
+        const exactPct = (effectiveScore / totalPoints) * 100;
+        const floored = Math.floor(exactPct);
+        return {
+          id,
+          name: STRENGTHS[id].name,
+          shortName: STRENGTHS[id].shortName,
+          emoji: STRENGTHS[id].emoji,
+          color: STRENGTHS[id].color,
+          rawScore: scores[id],
+          value: floored,
+          remainder: exactPct - floored
+        };
+      });
+
+      let currentSum = rawItems.reduce((sum, item) => sum + item.value, 0);
+      const byRemainder = [...rawItems].sort((a, b) => b.remainder - a.remainder);
+
+      let idx = 0;
+      while (currentSum < 100 && byRemainder.length > 0) {
+        byRemainder[idx % byRemainder.length].value += 1;
+        currentSum += 1;
+        idx += 1;
+      }
+
+      return rawItems.sort((a, b) => b.value - a.value);
+    }
+
+    // ============================================================================
+    // 4. MAIN APPLICATION COMPONENT
+    // ============================================================================
+    function App() {
+      const [screen, setScreen] = useState('welcome');
+      const [childName, setChildName] = useState('');
+      const [ageGroup, setAgeGroup] = useState('9-11');
+      const [selectedCompanion, setSelectedCompanion] = useState(HERO_COMPANIONS[0]);
+      const [heroThemeId, setHeroThemeId] = useState('cosmic');
+      const activeTheme = HERO_THEMES[heroThemeId];
+
+      const [scores, setScores] = useState({ ...INITIAL_SCORES });
+      const [history, setHistory] = useState([]);
+      const [currentQuestion, setCurrentQuestion] = useState(QUESTION_BANK[0]);
+      const [selectedOptionIdx, setSelectedOptionIdx] = useState(null);
+      const [isAnimating, setIsAnimating] = useState(false);
+
+      const [activeSliceIndex, setActiveSliceIndex] = useState(0);
+      const [showCertificateModal, setShowCertificateModal] = useState(false);
+      const [certificateDownloaded, setCertificateDownloaded] = useState(false);
+      const [completedQuests, setCompletedQuests] = useState({});
+      const [showConfetti, setShowConfetti] = useState(false);
+
+      const [narrationEnabled, setNarrationEnabled] = useState(true);
+      const [speechRate, setSpeechRate] = useState(1.0);
+      const [isSpeaking, setIsSpeaking] = useState(false);
+      const [speakingTarget, setSpeakingTarget] = useState(null);
+      const speechSessionRef = useRef(0);
+
+      const displayName = childName.trim() || 'Super Explorer';
+      const currentStepNumber = history.length + 1;
+      const progressPercent = Math.round((history.length / TOTAL_QUESTIONS) * 100);
+
+      const displayedOptions = useMemo(() => {
+        const letters = ['A', 'B', 'C', 'D'];
+        const items = currentQuestion.options.map((opt, originalIndex) => ({
+          opt,
+          originalIndex
+        }));
+
+        let seed = currentQuestion.id
+          .split('')
+          .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+        for (let i = items.length - 1; i > 0; i--) {
+          seed = (seed * 9301 + 49297) % 233280;
+          const j = Math.floor((seed / 233280) * (i + 1));
+          [items[i], items[j]] = [items[j], items[i]];
+        }
+
+        return items.map((item, idx) => ({
+          ...item,
+          displayLetter: letters[idx] || String(idx + 1)
+        }));
+      }, [currentQuestion]);
+
+      const stopNarration = useCallback(() => {
+        speechSessionRef.current += 1;
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+        setIsSpeaking(false);
+        setSpeakingTarget(null);
+      }, []);
+
+      const getBritishVoice = useCallback(() => {
+        if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+        const voices = window.speechSynthesis.getVoices();
+        const ukVoices = voices.filter(
+          (v) =>
+            v.lang.toLowerCase().includes('en-gb') ||
+            v.lang.toLowerCase().includes('en_gb') ||
+            v.name.toLowerCase().includes('uk english') ||
+            v.name.toLowerCase().includes('british')
+        );
+
+        if (ukVoices.length > 0) {
+          return (
+            ukVoices.find(
+              (v) =>
+                v.name.includes('Google') ||
+                v.name.includes('Natural') ||
+                v.name.includes('Serena') ||
+                v.name.includes('Daniel') ||
+                v.name.includes('Arthur') ||
+                v.name.includes('Kate')
+            ) || ukVoices[0]
+          );
+        }
+
+        return voices.find((v) => v.lang.startsWith('en')) || null;
+      }, []);
+
+      const narrateSingleOption = useCallback(
+        (displayIdx) => {
+          if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+          const item = displayedOptions[displayIdx];
+          if (!item) return;
+
+          stopNarration();
+          const sessionId = speechSessionRef.current;
+
+          const utterance = new SpeechSynthesisUtterance(
+            `Choice ${item.displayLetter}: ${item.opt.text[ageGroup]}`
+          );
+          const voice = getBritishVoice();
+          if (voice) {
+            utterance.voice = voice;
+            utterance.lang = voice.lang || 'en-GB';
+          } else {
+            utterance.lang = 'en-GB';
+          }
+          utterance.rate = speechRate;
+          utterance.pitch = 1.05;
+
+          utterance.onstart = () => {
+            if (speechSessionRef.current !== sessionId) return;
+            setIsSpeaking(true);
+            setSpeakingTarget(displayIdx);
+          };
+          utterance.onend = () => {
+            if (speechSessionRef.current !== sessionId) return;
+            setIsSpeaking(false);
+            setSpeakingTarget(null);
+          };
+          utterance.onerror = () => {
+            if (speechSessionRef.current !== sessionId) return;
+            setIsSpeaking(false);
+            setSpeakingTarget(null);
+          };
+
+          window.speechSynthesis.speak(utterance);
+        },
+        [ageGroup, displayedOptions, getBritishVoice, speechRate, stopNarration]
+      );
+
+      const narrateCurrentQuestion = useCallback(() => {
+        if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+
+        stopNarration();
+        const sessionId = speechSessionRef.current;
+
+        const queueSegment = (text, target, isLast = false) => {
+          const utterance = new SpeechSynthesisUtterance(text);
+          const voice = getBritishVoice();
+          if (voice) {
+            utterance.voice = voice;
+            utterance.lang = voice.lang || 'en-GB';
+          } else {
+            utterance.lang = 'en-GB';
+          }
+          utterance.rate = speechRate;
+          utterance.pitch = 1.05;
+
+          utterance.onstart = () => {
+            if (speechSessionRef.current !== sessionId) return;
+            setIsSpeaking(true);
+            setSpeakingTarget(target);
+          };
+
+          utterance.onend = () => {
+            if (speechSessionRef.current !== sessionId) return;
+            if (isLast) {
+              setIsSpeaking(false);
+              setSpeakingTarget(null);
+            }
+          };
+
+          utterance.onerror = () => {
+            if (speechSessionRef.current !== sessionId) return;
+            setIsSpeaking(false);
+            setSpeakingTarget(null);
+          };
+
+          window.speechSynthesis.speak(utterance);
+        };
+
+        queueSegment(currentQuestion.prompt[ageGroup], 'prompt', false);
+
+        displayedOptions.forEach((item, idx) => {
+          const isLast = idx === displayedOptions.length - 1;
+          queueSegment(
+            `Choice ${item.displayLetter}: ${item.opt.text[ageGroup]}`,
+            idx,
+            isLast
+          );
+        });
+      }, [ageGroup, currentQuestion, displayedOptions, getBritishVoice, speechRate, stopNarration]);
+
+      useEffect(() => {
+        if (screen === 'quiz' && narrationEnabled) {
+          const timer = setTimeout(() => {
+            narrateCurrentQuestion();
+          }, 280);
+          return () => {
+            clearTimeout(timer);
+            stopNarration();
+          };
+        } else {
+          stopNarration();
+        }
+      }, [screen, currentQuestion, narrationEnabled, narrateCurrentQuestion, stopNarration]);
+
+      useEffect(() => {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis.getVoices();
+        }
+        return () => stopNarration();
+      }, [stopNarration]);
+
+      const handleToggleNarration = () => {
+        if (narrationEnabled) {
+          setNarrationEnabled(false);
+          stopNarration();
+        } else {
+          setNarrationEnabled(true);
+        }
+      };
+
+      const handleManualPauseNarration = () => {
+        setNarrationEnabled(false);
+        stopNarration();
+      };
+
+      const handleManualPlayNarration = () => {
+        if (!narrationEnabled) {
+          setNarrationEnabled(true);
+        } else {
+          narrateCurrentQuestion();
+        }
+      };
+
+      const handleStartQuiz = (e) => {
+        e.preventDefault();
+        const freshScores = { ...INITIAL_SCORES };
+        const firstQuestion = selectNextQuestion(0, freshScores, new Set());
+        setScores(freshScores);
+        setHistory([]);
+        setCurrentQuestion(firstQuestion);
+        setSelectedOptionIdx(null);
+        setScreen('quiz');
+      };
+
+      const handleSelectOption = (originalOptionIndex) => {
+        if (isAnimating) return;
+        stopNarration();
+        setSelectedOptionIdx(originalOptionIndex);
+        setIsAnimating(true);
+
+        const chosenOption = currentQuestion.options[originalOptionIndex];
+        const updatedScores = { ...scores };
+
+        Object.keys(chosenOption.weights).forEach((strengthKey) => {
+          updatedScores[strengthKey] =
+            (updatedScores[strengthKey] || 0) + (chosenOption.weights[strengthKey] || 0);
+        });
+
+        const nextHistory = [
+          ...history,
+          {
+            questionId: currentQuestion.id,
+            optionIndex: originalOptionIndex,
+            previousScores: { ...scores }
+          }
+        ];
+
+        setTimeout(() => {
+          setScores(updatedScores);
+          setHistory(nextHistory);
+          setSelectedOptionIdx(null);
+          setIsAnimating(false);
+
+          if (nextHistory.length >= TOTAL_QUESTIONS) {
+            setCompletedQuests({});
+            setShowConfetti(true);
+            setScreen('results');
+          } else {
+            const askedIds = new Set(nextHistory.map((h) => h.questionId));
+            const nextQ = selectNextQuestion(nextHistory.length, updatedScores, askedIds);
+            setCurrentQuestion(nextQ);
+          }
+        }, 320);
+      };
+
+      const handleBackStep = () => {
+        if (history.length === 0 || isAnimating) return;
+        stopNarration();
+        const lastStep = history[history.length - 1];
+        const previousQuestion =
+          QUESTION_BANK.find((q) => q.id === lastStep.questionId) || currentQuestion;
+
+        setScores(lastStep.previousScores);
+        setHistory((prev) => prev.slice(0, -1));
+        setCurrentQuestion(previousQuestion);
+        setSelectedOptionIdx(null);
+      };
+
+      const handleRestart = () => {
+        stopNarration();
+        setScores({ ...INITIAL_SCORES });
+        setHistory([]);
+        setSelectedOptionIdx(null);
+        setShowCertificateModal(false);
+        setCompletedQuests({});
+        setShowConfetti(false);
+        setScreen('welcome');
+      };
+
+      useEffect(() => {
+        if (screen !== 'quiz') return;
+
+        const handleKeyDown = (e) => {
+          if (isAnimating) return;
+          const key = e.key.toLowerCase();
+
+          if (key === 'backspace') {
+            e.preventDefault();
+            handleBackStep();
+            return;
+          }
+
+          const keyMap = {
+            '1': 0,
+            a: 0,
+            '2': 1,
+            b: 1,
+            '3': 2,
+            c: 2,
+            '4': 3,
+            d: 3
+          };
+
+          if (key in keyMap) {
+            const displayIdx = keyMap[key];
+            const targetOption = displayedOptions[displayIdx];
+            if (targetOption) {
+              e.preventDefault();
+              handleSelectOption(targetOption.originalIndex);
+            }
+          }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+      });
+
+      useEffect(() => {
+        if (!showConfetti) return;
+        const timer = setTimeout(() => setShowConfetti(false), 5500);
+        return () => clearTimeout(timer);
+      }, [showConfetti]);
+
+      const chartData = useMemo(() => calculateExactPercentages(scores), [scores]);
+      const primaryStrength = STRENGTHS[chartData[0]?.id || 'creative'];
+      const secondaryStrength = STRENGTHS[chartData[1]?.id || 'curious'];
+
+      const heroTitle = useMemo(() => {
+        const adjectives = {
+          creative: 'Inventive',
+          logical: 'Mastermind',
+          empathetic: 'Heart-Led',
+          curious: 'Cosmic',
+          builder: 'Dynamo',
+          persistent: 'Unstoppable',
+          communicator: 'Charismatic',
+          disciplined: 'Precision',
+          adaptable: 'Shapeshifting',
+          leader: 'Inspiring'
+        };
+        return `The ${adjectives[primaryStrength.id]} ${secondaryStrength.shortName}`;
+      }, [primaryStrength.id, secondaryStrength.shortName]);
+
+      const tailoredActivities = useMemo(() => {
+        const primaryList = primaryStrength.activities[ageGroup] || [];
+        const secondaryList = secondaryStrength.activities[ageGroup] || [];
+        return [
+          {
+            title: primaryList[0],
+            badge: `${primaryStrength.emoji} ${primaryStrength.shortName} Quest`,
+            color: primaryStrength.color
+          },
+          {
+            title: secondaryList[0],
+            badge: `${secondaryStrength.emoji} ${secondaryStrength.shortName} Quest`,
+            color: secondaryStrength.color
+          },
+          {
+            title: primaryList[1] || primaryList[0],
+            badge: `${primaryStrength.emoji} Power-Up Project`,
+            color: primaryStrength.color
+          },
+          {
+            title: secondaryList[1] || secondaryList[0],
+            badge: `${secondaryStrength.emoji} Sidekick Challenge`,
+            color: secondaryStrength.color
+          }
+        ];
+      }, [primaryStrength, secondaryStrength, ageGroup]);
+
+      const handleDownloadCertificatePng = useCallback(() => {
+        const canvas = document.createElement('canvas');
+        const width = 1400;
+        const height = 980;
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+        bgGrad.addColorStop(0, '#FFFDF7');
+        bgGrad.addColorStop(0.5, '#FFFFFF');
+        bgGrad.addColorStop(1, activeTheme.accentLightHex);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        const glow = ctx.createRadialGradient(width / 2, 130, 10, width / 2, 130, 260);
+        glow.addColorStop(0, 'rgba(251, 191, 36, 0.22)');
+        glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, width, 350);
+
+        ctx.strokeStyle = activeTheme.accentHex;
+        ctx.lineWidth = 16;
+        ctx.strokeRect(32, 32, width - 64, height - 64);
+
+        ctx.strokeStyle = '#D97706';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(54, 54, width - 108, height - 108);
+
+        ctx.strokeStyle = '#FCD34D';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(64, 64, width - 128, height - 128);
+
+        const corners = [
+          [54, 54],
+          [width - 54, 54],
+          [54, height - 54],
+          [width - 54, height - 54]
+        ];
+        corners.forEach(([cx, cy]) => {
+          ctx.fillStyle = '#F59E0B';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('★', cx, cy + 1);
+        });
+
+        ctx.textBaseline = 'alphabetic';
+        ctx.textAlign = 'center';
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(width / 2, 135, 52, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+
+        ctx.font = '56px sans-serif';
+        ctx.fillText(selectedCompanion.emoji, width / 2, 154);
+
+        ctx.fillStyle = '#B45309';
+        ctx.font = '800 19px sans-serif';
+        ctx.fillText('★  SUPERPOWER EXPLORER ACADEMY  ★', width / 2, 222);
+
+        ctx.fillStyle = '#0F172A';
+        ctx.font = '900 48px Georgia, serif';
+        ctx.fillText('Certificate of Superpower Discovery', width / 2, 278);
+
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(width / 2 - 220, 298);
+        ctx.lineTo(width / 2 + 220, 298);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = 'italic 22px Georgia, serif';
+        ctx.fillText('Proudly presented to', width / 2, 342);
+
+        ctx.fillStyle = activeTheme.accentHex;
+        ctx.font = '900 62px sans-serif';
+        ctx.fillText(displayName, width / 2, 412);
+
+        ctx.save();
+        ctx.strokeStyle = '#FBBF24';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.moveTo(width / 2 - 300, 432);
+        ctx.lineTo(width / 2 + 300, 432);
+        ctx.stroke();
+        ctx.restore();
+
+        const pillText = `${primaryStrength.emoji}${secondaryStrength.emoji}  Official Hero Title: ${heroTitle}`;
+        ctx.font = '800 24px sans-serif';
+        const pillWidth = Math.max(500, ctx.measureText(pillText).width + 72);
+        ctx.fillStyle = activeTheme.accentHex;
+        ctx.beginPath();
+        ctx.roundRect(width / 2 - pillWidth / 2, 454, pillWidth, 50, 25);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(pillText, width / 2, 487);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 21px sans-serif';
+        ctx.fillText(
+          `For completing the 20-Step Adaptive Quest (Ages ${ageGroup}) with Companion ${selectedCompanion.label}`,
+          width / 2,
+          542
+        );
+
+        const topFour = chartData.slice(0, 4);
+        const cardW = 520;
+        const cardH = 88;
+        const gapX = 36;
+        const gapY = 22;
+        const startX = (width - (cardW * 2 + gapX)) / 2;
+        const startY = 572;
+
+        topFour.forEach((item, idx) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          const x = startX + col * (cardW + gapX);
+          const y = startY + row * (cardH + gapY);
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = idx === 0 ? '#F59E0B' : '#CBD5E1';
+          ctx.lineWidth = idx === 0 ? 3 : 2;
+          ctx.beginPath();
+          ctx.roundRect(x, y, cardW, cardH, 18);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#0F172A';
+          ctx.font = '800 22px sans-serif';
+          const rankTag = idx === 0 ? '👑 #1 ' : idx === 1 ? '🛡️ #2 ' : '';
+          ctx.fillText(`${item.emoji} ${rankTag}${item.shortName}`, x + 22, y + 38);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = item.color;
+          ctx.font = '900 24px sans-serif';
+          ctx.fillText(`${item.value}%`, x + cardW - 22, y + 38);
+
+          const barX = x + 22;
+          const barY = y + 54;
+          const barW = cardW - 44;
+          const barH = 14;
+          ctx.fillStyle = '#F1F5F9';
+          ctx.beginPath();
+          ctx.roundRect(barX, barY, barW, barH, 7);
+          ctx.fill();
+
+          ctx.fillStyle = item.color;
+          ctx.beginPath();
+          ctx.roundRect(barX, barY, Math.max(24, (barW * item.value) / 100), barH, 7);
+          ctx.fill();
+        });
+
+        const sealX = width / 2;
+        const sealY = 842;
+
+        ctx.fillStyle = '#F59E0B';
+        ctx.beginPath();
+        ctx.arc(sealX, sealY, 44, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FEF3C7';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 13px sans-serif';
+        ctx.fillText('VERIFIED', sealX, sealY - 4);
+        ctx.font = '900 15px sans-serif';
+        ctx.fillText('HERO', sealX, sealY + 14);
+
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(140, 855);
+        ctx.lineTo(440, 855);
+        ctx.moveTo(width - 440, 855);
+        ctx.lineTo(width - 140, 855);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = '700 17px sans-serif';
+        ctx.fillText('Academy Headmaster', 290, 882);
+        ctx.fillText(`Awarded on ${new Date().toLocaleDateString()}`, width - 290, 882);
+
+        const link = document.createElement('a');
+        const safeName = displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'explorer';
+        link.download = `${safeName}-superpower-certificate.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        setCertificateDownloaded(true);
+        setTimeout(() => setCertificateDownloaded(false), 3000);
+      }, [
+        activeTheme,
+        ageGroup,
+        chartData,
+        displayName,
+        heroTitle,
+        primaryStrength.emoji,
+        secondaryStrength.emoji,
+        selectedCompanion
+      ]);
+
+      const phaseInfo =
+        currentQuestion.phase === 1
+          ? { label: 'Phase 1: Discovery', badgeColor: 'bg-sky-100 text-sky-700 border-sky-200' }
+          : currentQuestion.phase === 2
+          ? { label: 'Phase 2: Deep-Dive', badgeColor: 'bg-purple-100 text-purple-700 border-purple-200' }
+          : { label: 'Phase 3: Hero Showdown', badgeColor: 'bg-amber-100 text-amber-800 border-amber-200' };
+
+      return (
+        <div
+          className={`min-h-screen bg-gradient-to-br ${activeTheme.pageBg} text-slate-800 font-sans selection:bg-indigo-200 pb-12 transition-colors duration-500`}
+        >
+          {/* Top Navigation Header */}
+          <header className="w-[92vw] max-w-7xl mx-auto px-2 sm:px-4 pt-5 pb-2 flex items-center justify-between no-print">
+            <div className="flex items-center gap-2.5">
+              <div
+                className={`w-11 h-11 rounded-2xl bg-gradient-to-tr ${activeTheme.bannerGradient} flex items-center justify-center text-white shadow-md shadow-indigo-200`}
+              >
+                <IconRocket className="w-6 h-6" />
+              </div>
+              <div>
+                <h1
+                  className={`text-xl sm:text-2xl font-black tracking-tight bg-gradient-to-r ${activeTheme.bannerGradient} bg-clip-text text-transparent`}
+                >
+                  Superpower Explorer
+                </h1>
+                <p className="text-xs font-semibold text-slate-500 hidden sm:block">
+                  Adaptive Strength Discovery Quest
+                </p>
+              </div>
+            </div>
+
+            {screen !== 'welcome' && (
+              <div className="flex items-center gap-2">
+                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 border border-slate-200 shadow-sm text-xs font-extrabold text-slate-700">
+                  <span className="text-base">{selectedCompanion.emoji}</span>
+                  <span>{selectedCompanion.label}</span>
+                </div>
+
+                {narrationEnabled && (
+                  <div className="hidden md:flex items-center bg-white/90 rounded-full p-0.5 border border-slate-200 shadow-sm">
+                    {[
+                      { label: '0.85x', rate: 0.85 },
+                      { label: '1x', rate: 1.0 },
+                      { label: '1.15x', rate: 1.15 }
+                    ].map((spd) => (
+                      <button
+                        key={spd.rate}
+                        type="button"
+                        onClick={() => setSpeechRate(spd.rate)}
+                        className={`px-2.5 py-1 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
+                          speechRate === spd.rate
+                            ? 'bg-indigo-100 text-indigo-700'
+                            : 'text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        {spd.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleToggleNarration}
+                  title={narrationEnabled ? 'Turn Off Voice Narration' : 'Turn On Voice Narration'}
+                  className={`flex items-center gap-1.5 text-xs sm:text-sm font-extrabold px-3.5 py-2 rounded-full border shadow-sm transition-all cursor-pointer ${
+                    narrationEnabled
+                      ? 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200'
+                      : 'bg-white/90 text-slate-500 border-slate-200 hover:text-slate-800'
+                  }`}
+                >
+                  {narrationEnabled ? (
+                    <>
+                      <IconVolume2 className={`w-4 h-4 text-amber-600 ${isSpeaking ? 'animate-bounce' : ''}`} />
+                      <span>Voice On</span>
+                    </>
+                  ) : (
+                    <>
+                      <IconVolumeX className="w-4 h-4 text-slate-400" />
+                      <span>Voice Off</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleRestart}
+                  className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-600 hover:text-indigo-700 bg-white/85 hover:bg-white px-3.5 py-2 rounded-full border border-slate-200/80 shadow-sm transition-all cursor-pointer"
+                >
+                  <IconRotateCcw className="w-4 h-4" />
+                  <span>Restart</span>
+                </button>
+              </div>
+            )}
+          </header>
+
+          {/* SCREEN 1: WELCOME SCREEN */}
+          {screen === 'welcome' && (
+            <main className="w-[92vw] max-w-6xl mx-auto px-2 sm:px-4 pt-4 sm:pt-8">
+              <div className="bg-white/90 backdrop-blur-md rounded-3xl shadow-xl shadow-indigo-100/80 border-2 border-white p-6 sm:p-10">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                  <div className="lg:col-span-5 text-center flex flex-col items-center">
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs sm:text-sm mb-4">
+                      <IconSparkles className="w-4 h-4 text-amber-500" />
+                      20-Question Hero Quest
+                    </div>
+
+                    <h2 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-3 leading-tight">
+                      Discover Your{' '}
+                      <span
+                        className={`bg-gradient-to-r ${activeTheme.bannerGradient} bg-clip-text text-transparent`}
+                      >
+                        Superpowers!
+                      </span>
+                    </h2>
+
+                    <p className="text-slate-600 text-base sm:text-lg font-semibold max-w-md mb-6">
+                      Pick your companion, answer 20 fun choices, and unlock your custom Superpower
+                      Chart &amp; Hero Certificate!
+                    </p>
+
+                    <div
+                      className={`w-full max-w-sm rounded-3xl p-6 bg-gradient-to-br ${activeTheme.bannerGradient} text-white shadow-xl shadow-indigo-200/70 mb-6 relative overflow-hidden transition-all duration-300`}
+                    >
+                      <div className="text-xs font-black uppercase tracking-widest text-white/80 mb-2">
+                        Your Explorer Crest
+                      </div>
+                      <div className="w-24 h-24 mx-auto rounded-full bg-white/20 backdrop-blur-md border-4 border-white/60 flex items-center justify-center text-6xl shadow-inner mb-3">
+                        {selectedCompanion.emoji}
+                      </div>
+                      <div className="text-xl sm:text-2xl font-black tracking-tight truncate">
+                        {displayName}
+                      </div>
+                      <div className="text-xs font-extrabold text-amber-200 mt-0.5">
+                        Companion: {selectedCompanion.label} • Ages {ageGroup}
+                      </div>
+                    </div>
+
+                    <div className="w-full max-w-sm">
+                      <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">
+                        10 Superpowers You Can Unlock
+                      </div>
+                      <div className="flex flex-wrap justify-center gap-1.5">
+                        {ALL_STRENGTH_IDS.map((id) => (
+                          <span
+                            key={id}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100/90 border border-slate-200/80 text-xs font-extrabold text-slate-700"
+                          >
+                            <span>{STRENGTHS[id].emoji}</span>
+                            <span>{STRENGTHS[id].shortName}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-7 bg-slate-50/90 rounded-3xl p-6 sm:p-8 border-2 border-slate-100">
+                    <form onSubmit={handleStartQuiz} className="space-y-5">
+                      <div>
+                        <label
+                          htmlFor="explorer-name"
+                          className="block text-sm font-extrabold text-slate-700 uppercase tracking-wider mb-2"
+                        >
+                          1. Your Explorer Name (Optional)
+                        </label>
+                        <input
+                          id="explorer-name"
+                          type="text"
+                          maxLength={28}
+                          value={childName}
+                          onChange={(e) => setChildName(e.target.value)}
+                          placeholder="e.g., Maya, Leo, Captain Nova..."
+                          className="w-full px-5 py-3 rounded-2xl border-2 border-slate-200 bg-white focus:border-indigo-500 focus:outline-none text-lg font-bold text-slate-800 placeholder:text-slate-400 transition-colors"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                        <div className="sm:col-span-7">
+                          <span className="block text-sm font-extrabold text-slate-700 uppercase tracking-wider mb-2">
+                            2. Pick Your Hero Companion
+                          </span>
+                          <div className="grid grid-cols-6 gap-1.5">
+                            {HERO_COMPANIONS.map((comp) => {
+                              const isSelected = selectedCompanion.id === comp.id;
+                              return (
+                                <button
+                                  key={comp.id}
+                                  type="button"
+                                  title={comp.label}
+                                  onClick={() => setSelectedCompanion(comp)}
+                                  className={`py-2 px-1 rounded-xl border-2 flex flex-col items-center justify-center transition-all cursor-pointer ${
+                                    isSelected
+                                      ? 'border-indigo-600 bg-indigo-50 shadow-sm scale-105'
+                                      : 'border-slate-200 bg-white hover:border-indigo-300'
+                                  }`}
+                                >
+                                  <span className="text-xl sm:text-2xl">{comp.emoji}</span>
+                                  <span className="text-[10px] font-extrabold text-slate-600 mt-0.5 truncate max-w-full">
+                                    {comp.label}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="sm:col-span-5">
+                          <span className="block text-sm font-extrabold text-slate-700 uppercase tracking-wider mb-2">
+                            3. Quest Theme
+                          </span>
+                          <div className="grid grid-cols-3 gap-2">
+                            {Object.keys(HERO_THEMES).map((tId) => {
+                              const t = HERO_THEMES[tId];
+                              const isSelected = heroThemeId === tId;
+                              return (
+                                <button
+                                  key={tId}
+                                  type="button"
+                                  onClick={() => setHeroThemeId(tId)}
+                                  className={`p-2 rounded-xl border-2 flex flex-col items-center justify-center transition-all cursor-pointer ${
+                                    isSelected
+                                      ? 'border-slate-900 bg-white shadow-sm scale-105'
+                                      : 'border-slate-200 bg-white/80 hover:border-slate-300'
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-6 h-6 rounded-full bg-gradient-to-r ${t.swatch} shadow-inner`}
+                                  />
+                                  <span className="text-[10px] font-extrabold text-slate-700 mt-1 text-center leading-tight">
+                                    {t.label.split(' ')[0]}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <span className="block text-sm font-extrabold text-slate-700 uppercase tracking-wider mb-2">
+                          4. Choose Your Age Group
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          {[
+                            {
+                              id: '6-8',
+                              label: 'Ages 6–8',
+                              sub: 'Junior Explorers',
+                              emoji: '🐣'
+                            },
+                            {
+                              id: '9-11',
+                              label: 'Ages 9–11',
+                              sub: 'Quest Builders',
+                              emoji: '🦊'
+                            },
+                            {
+                              id: '12-14',
+                              label: 'Ages 12–14',
+                              sub: 'Master Strategists',
+                              emoji: '🦁'
+                            }
+                          ].map((item) => {
+                            const active = ageGroup === item.id;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => setAgeGroup(item.id)}
+                                className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                                  active
+                                    ? 'border-indigo-600 bg-indigo-50/90 shadow-md shadow-indigo-100 scale-[1.02]'
+                                    : 'border-slate-200 bg-white hover:border-indigo-300'
+                                }`}
+                              >
+                                <div className="text-2xl mb-1">{item.emoji}</div>
+                                <div className="font-black text-slate-900 text-base">{item.label}</div>
+                                <div className="text-xs font-semibold text-slate-500">{item.sub}</div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        className={`w-full py-4 px-8 rounded-2xl bg-gradient-to-r ${activeTheme.bannerGradient} hover:opacity-95 text-white font-black text-lg sm:text-xl shadow-lg shadow-indigo-300/70 hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-3 cursor-pointer`}
+                      >
+                        <span>{selectedCompanion.emoji}</span>
+                        <span>Start My Superpower Quest</span>
+                        <IconArrowRight className="w-6 h-6" />
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </main>
+          )}
+
+          {/* SCREEN 2: ADAPTIVE BRANCHING QUESTION ENGINE */}
+          {screen === 'quiz' && (
+            <main className="w-[90vw] max-w-6xl mx-auto px-2 sm:px-4 pt-4 sm:pt-6">
+              <div className="mb-5 bg-white/85 backdrop-blur-sm rounded-2xl p-4 sm:px-6 border border-white shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-extrabold border ${phaseInfo.badgeColor}`}
+                    >
+                      {phaseInfo.label}
+                    </span>
+                    <span className="text-xs font-bold text-slate-500 hidden sm:inline">
+                      • Exploring {displayName}’s strengths
+                    </span>
+                  </div>
+
+                  <span className="text-sm font-black text-indigo-700">
+                    Step {currentStepNumber} of {TOTAL_QUESTIONS}
+                  </span>
+                </div>
+
+                <div className="w-full h-3.5 bg-slate-200/80 rounded-full overflow-hidden p-0.5">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-sky-500 via-indigo-500 to-pink-500 transition-all duration-500 ease-out"
+                    style={{ width: `${Math.max(progressPercent, 6)}%` }}
+                  />
+                </div>
+              </div>
+
+              <div
+                className={`bg-white/95 backdrop-blur-md rounded-3xl shadow-xl shadow-indigo-100/80 border-2 border-white p-6 sm:p-8 lg:p-10 transition-all duration-300 ${
+                  isAnimating ? 'opacity-60 scale-[0.99]' : 'opacity-100 scale-100'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                  <button
+                    type="button"
+                    onClick={handleBackStep}
+                    disabled={history.length === 0}
+                    className={`inline-flex items-center gap-1.5 text-sm font-extrabold px-4 py-2 rounded-xl transition-all ${
+                      history.length === 0
+                        ? 'text-slate-300 cursor-not-allowed'
+                        : 'text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 cursor-pointer'
+                    }`}
+                  >
+                    <IconArrowLeft className="w-4 h-4" />
+                    <span>Back</span>
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    {isSpeaking ? (
+                      <button
+                        type="button"
+                        onClick={handleManualPauseNarration}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-100 text-rose-700 hover:bg-rose-200 border border-rose-200 text-xs sm:text-sm font-extrabold transition-all cursor-pointer"
+                      >
+                        <IconSquare className="w-3.5 h-3.5" />
+                        <span>Pause Voice</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleManualPlayNarration}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-xs sm:text-sm font-extrabold transition-all cursor-pointer"
+                      >
+                        <IconVolume2 className="w-4 h-4" />
+                        <span>Read Aloud</span>
+                      </button>
+                    )}
+
+                    <span className="text-xs font-bold text-slate-400 hidden sm:inline">
+                      {ageGroup === '6-8'
+                        ? 'Junior Mode'
+                        : ageGroup === '9-11'
+                        ? 'Explorer Mode'
+                        : 'Strategist Mode'}
+                    </span>
+                  </div>
+                </div>
+
+                <h2
+                  className={`text-2xl sm:text-3xl font-black leading-snug mb-6 p-4 -mx-3 rounded-2xl transition-colors ${
+                    speakingTarget === 'prompt'
+                      ? 'bg-amber-50 text-indigo-950 ring-2 ring-amber-300'
+                      : 'text-slate-900'
+                  }`}
+                >
+                  {currentQuestion.prompt[ageGroup]}
+                </h2>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-5">
+                  {displayedOptions.map(({ opt: option, originalIndex, displayLetter }, idx) => {
+                    const isChosen = selectedOptionIdx === originalIndex;
+                    const isCurrentlySpoken = speakingTarget === idx;
+                    const isOddLastCard =
+                      displayedOptions.length === 3 && idx === displayedOptions.length - 1;
+                    return (
+                      <div
+                        key={originalIndex}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => handleSelectOption(originalIndex)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleSelectOption(originalIndex);
+                          }
+                        }}
+                        className={`group relative w-full h-full text-left p-5 sm:p-6 rounded-2xl border-2 transition-all duration-200 flex items-center gap-4 lg:gap-5 cursor-pointer ${
+                          isOddLastCard ? 'md:col-span-2 md:max-w-2xl md:mx-auto' : ''
+                        } ${
+                          isChosen
+                            ? 'border-indigo-600 bg-indigo-600 text-white shadow-lg shadow-indigo-200 scale-[1.01]'
+                            : isCurrentlySpoken
+                            ? 'border-amber-400 bg-amber-50/90 shadow-md scale-[1.01] text-slate-900'
+                            : 'border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-indigo-400 hover:shadow-md hover:-translate-y-0.5 text-slate-800'
+                        }`}
+                      >
+                        <div
+                          className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-3xl sm:text-4xl shrink-0 transition-transform group-hover:scale-110 ${
+                            isChosen
+                              ? 'bg-white/20'
+                              : isCurrentlySpoken
+                              ? 'bg-amber-100 border border-amber-300'
+                              : 'bg-white border border-slate-200 shadow-sm'
+                          }`}
+                        >
+                          {option.emoji}
+                        </div>
+
+                        <div className="flex-1 pr-8">
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider mb-1 ${
+                              isChosen
+                                ? 'text-indigo-200'
+                                : isCurrentlySpoken
+                                ? 'text-amber-700'
+                                : 'text-indigo-500'
+                            }`}
+                          >
+                            <span>Choice {displayLetter}</span>
+                            <span className="hidden lg:inline opacity-60 font-bold">
+                              (Key {displayLetter})
+                            </span>
+                            {isCurrentlySpoken && (
+                              <IconVolume2 className="w-3.5 h-3.5 animate-pulse text-amber-600" />
+                            )}
+                          </span>
+                          <p
+                            className={`text-base sm:text-lg lg:text-[19px] font-bold leading-snug ${
+                              isChosen ? 'text-white' : 'text-slate-800'
+                            }`}
+                          >
+                            {option.text[ageGroup]}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          title={`Listen to Choice ${displayLetter}`}
+                          aria-label={`Listen to Choice ${displayLetter}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            narrateSingleOption(idx);
+                          }}
+                          className={`absolute top-3.5 right-3.5 p-2 rounded-xl border transition-all cursor-pointer ${
+                            isChosen
+                              ? 'bg-white/20 border-white/30 text-white hover:bg-white/30'
+                              : isCurrentlySpoken
+                              ? 'bg-amber-200 border-amber-400 text-amber-900'
+                              : 'bg-white/90 border-slate-200 text-slate-500 hover:text-indigo-600 hover:border-indigo-300'
+                          }`}
+                        >
+                          <IconVolume2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="hidden lg:flex items-center justify-end gap-4 mt-5 pt-3 border-t border-slate-100 text-xs font-bold text-slate-400">
+                  <span>⌨️ Tip: Press A, B, C, D (or 1–4) to choose • Backspace to go back</span>
+                </div>
+              </div>
+            </main>
+          )}
+
+          {/* SCREEN 3: RESULTS DASHBOARD & INTERACTIVE PIE CHART */}
+          {screen === 'results' && (
+            <main className="w-[92vw] max-w-7xl mx-auto px-2 sm:px-4 py-6 sm:py-8 space-y-6">
+              {showConfetti && (
+                <div aria-hidden="true" className="no-print">
+                  {Array.from({ length: 36 }).map((_, i) => {
+                    const colors = ['#EC4899', '#3B82F6', '#F59E0B', '#10B981', '#8B5CF6', '#06B6D4'];
+                    const left = `${(i * 2.8) % 100}%`;
+                    const delay = `${(i % 10) * 0.12}s`;
+                    const duration = `${2.8 + (i % 5) * 0.45}s`;
+                    return (
+                      <span
+                        key={i}
+                        className="confetti-piece rounded-sm"
+                        style={{
+                          left,
+                          width: i % 2 === 0 ? '10px' : '14px',
+                          height: i % 2 === 0 ? '14px' : '8px',
+                          backgroundColor: colors[i % colors.length],
+                          animationDelay: delay,
+                          animationDuration: duration
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+
+              <div
+                className={`bg-gradient-to-r ${activeTheme.bannerGradient} rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-indigo-200/70 relative overflow-hidden`}
+              >
+                <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 mb-3">
+                      <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs sm:text-sm font-extrabold">
+                        <IconAward className="w-4 h-4 text-amber-300" />
+                        20-Step Quest Complete!
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400 text-slate-950 text-xs sm:text-sm font-black shadow-sm">
+                        <span>
+                          {selectedCompanion.emoji} {primaryStrength.emoji}
+                          {secondaryStrength.emoji}
+                        </span>
+                        <span>Hero Title: {heroTitle}</span>
+                      </span>
+                    </div>
+                    <h2 className="text-2xl sm:text-4xl font-black tracking-tight">
+                      {selectedCompanion.emoji} {displayName}’s Superpower Profile!
+                    </h2>
+                    <p className="text-white/90 font-semibold text-sm sm:text-base mt-1">
+                      Here is the unique percentage breakdown of your brain’s greatest strengths.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-3 no-print">
+                    <button
+                      type="button"
+                      onClick={handleDownloadCertificatePng}
+                      className="px-5 py-3 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-sm sm:text-base shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                    >
+                      <IconDownload className="w-5 h-5" />
+                      <span>{certificateDownloaded ? 'Saved PNG!' : 'Download PNG'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowCertificateModal(true)}
+                      className="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm sm:text-base shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                    >
+                      <IconPrinter className="w-5 h-5" />
+                      <span>View / Print Certificate</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRestart}
+                      className="px-5 py-3 rounded-2xl bg-white/20 hover:bg-white/30 text-white font-extrabold text-sm sm:text-base backdrop-blur-sm transition-all flex items-center gap-2 cursor-pointer"
+                    >
+                      <IconRotateCcw className="w-4 h-4" />
+                      <span>Play Again</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-7 bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-8 shadow-lg border-2 border-white flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="text-xl sm:text-2xl font-black text-slate-900">
+                        Your Superpower Mix (100%)
+                      </h3>
+                      <span className="text-xs font-extrabold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+                        Tap slices to inspect
+                      </span>
+                    </div>
+                    <p className="text-sm font-medium text-slate-500 mb-4">
+                      Every strength slice adds up to 100% of your unique hero formula.
+                    </p>
+                  </div>
+
+                  <div className="w-full h-72 sm:h-80 relative">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={chartData}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={62}
+                          outerRadius={112}
+                          paddingAngle={3}
+                          cornerRadius={8}
+                          onMouseEnter={(_, idx) => setActiveSliceIndex(idx)}
+                          onClick={(_, idx) => setActiveSliceIndex(idx)}
+                        >
+                          {chartData.map((entry, idx) => (
+                            <Cell
+                              key={entry.id}
+                              fill={entry.color}
+                              stroke={activeSliceIndex === idx ? '#1E1B4B' : '#FFFFFF'}
+                              strokeWidth={activeSliceIndex === idx ? 3 : 2}
+                              className="cursor-pointer transition-opacity"
+                            />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          formatter={(value, name) => [`${value}%`, name]}
+                          contentStyle={{
+                            borderRadius: '16px',
+                            border: '2px solid #E2E8F0',
+                            fontWeight: 800,
+                            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)'
+                          }}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+
+                    {chartData[activeSliceIndex] && (
+                      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+                        <span className="text-3xl sm:text-4xl mb-0.5">
+                          {chartData[activeSliceIndex].emoji}
+                        </span>
+                        <span className="text-2xl sm:text-3xl font-black text-slate-900">
+                          {chartData[activeSliceIndex].value}%
+                        </span>
+                        <span className="text-xs font-extrabold text-slate-500 max-w-[115px] leading-tight">
+                          {chartData[activeSliceIndex].shortName}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4">
+                    {chartData.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setActiveSliceIndex(idx)}
+                        className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          activeSliceIndex === idx
+                            ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                            : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200/80'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="w-3.5 h-3.5 rounded-full shrink-0"
+                            style={{ backgroundColor: item.color }}
+                          />
+                          <span className="text-base">{item.emoji}</span>
+                          <span className="text-xs sm:text-sm font-extrabold truncate">
+                            {item.name}
+                          </span>
+                        </div>
+                        <span className="text-sm font-black ml-2 shrink-0">{item.value}%</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 flex flex-col gap-6">
+                  <div
+                    className={`rounded-3xl p-6 sm:p-7 border-2 shadow-lg ${primaryStrength.bgSoft} ${primaryStrength.borderSoft}`}
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-slate-900 font-black text-xs uppercase tracking-wider shadow-sm">
+                        <IconStar className="w-3.5 h-3.5 text-amber-500" />
+                        #1 Primary Superpower
+                      </span>
+                      <span
+                        className="text-2xl font-black"
+                        style={{ color: primaryStrength.color }}
+                      >
+                        {chartData[0]?.value}%
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-3.5 mb-3">
+                      <div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center text-4xl shadow-sm">
+                        {primaryStrength.emoji}
+                      </div>
+                      <div>
+                        <h4 className="text-xl sm:text-2xl font-black text-slate-900">
+                          {primaryStrength.name}
+                        </h4>
+                        <p className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                          Your #1 Core Strength
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="text-slate-700 font-semibold text-sm sm:text-base leading-relaxed">
+                      {primaryStrength.description[ageGroup]}
+                    </p>
+                  </div>
+
+                  <div
+                    className={`rounded-3xl p-6 sm:p-7 border-2 shadow-lg ${secondaryStrength.bgSoft} ${secondaryStrength.borderSoft}`}
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-slate-900 font-black text-xs uppercase tracking-wider shadow-sm">
+                        <IconShield className="w-3.5 h-3.5 text-indigo-500" />
+                        #2 Sidekick Strength
+                      </span>
+                      <span
+                        className="text-2xl font-black"
+                        style={{ color: secondaryStrength.color }}
+                      >
+                        {chartData[1]?.value}%
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-3.5 mb-3">
+                      <div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center text-4xl shadow-sm">
+                        {secondaryStrength.emoji}
+                      </div>
+                      <div>
+                        <h4 className="text-xl sm:text-2xl font-black text-slate-900">
+                          {secondaryStrength.name}
+                        </h4>
+                        <p className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                          Your Secret Boost Power
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="text-slate-700 font-semibold text-sm sm:text-base leading-relaxed">
+                      {secondaryStrength.description[ageGroup]}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-8 shadow-lg border-2 border-white">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                  <div>
+                    <h3 className="text-xl sm:text-2xl font-black text-slate-900">
+                      🚀 Real-World Quests Tailored to Your Mix
+                    </h3>
+                    <p className="text-sm font-semibold text-slate-500">
+                      Click a quest to mark it completed! Custom-picked for{' '}
+                      <span className="text-slate-800 font-bold">{heroTitle}</span> (
+                      {primaryStrength.shortName} + {secondaryStrength.shortName}).
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-black self-start sm:self-auto">
+                    <IconCheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    {Object.values(completedQuests).filter(Boolean).length} of {tailoredActivities.length}{' '}
+                    Quests Done
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {tailoredActivities.map((act, index) => {
+                    const isDone = !!completedQuests[index];
+                    return (
+                      <button
+                        key={index}
+                        type="button"
+                        onClick={() =>
+                          setCompletedQuests((prev) => ({ ...prev, [index]: !prev[index] }))
+                        }
+                        className={`text-left p-4 sm:p-5 rounded-2xl border-2 transition-all flex items-start gap-3.5 cursor-pointer ${
+                          isDone
+                            ? 'bg-emerald-50/80 border-emerald-300 shadow-sm'
+                            : 'bg-slate-50 border-slate-100 hover:border-indigo-200 hover:bg-white'
+                        }`}
+                      >
+                        <div
+                          className="w-9 h-9 rounded-xl text-white font-black text-sm flex items-center justify-center shrink-0 mt-0.5 shadow-sm transition-transform"
+                          style={{ backgroundColor: isDone ? '#10B981' : act.color }}
+                        >
+                          {isDone ? <IconCheckCircle2 className="w-5 h-5" /> : index + 1}
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="inline-block text-xs font-extrabold text-slate-500">
+                              {act.badge}
+                            </span>
+                            <span
+                              className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full ${
+                                isDone
+                                  ? 'bg-emerald-200/80 text-emerald-900'
+                                  : 'bg-slate-200/70 text-slate-600'
+                              }`}
+                            >
+                              {isDone ? 'Completed!' : 'Tap to check off'}
+                            </span>
+                          </div>
+                          <p
+                            className={`text-base font-bold leading-snug ${
+                              isDone ? 'line-through text-slate-500' : 'text-slate-800'
+                            }`}
+                          >
+                            {act.title}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </main>
+          )}
+
+          {/* CERTIFICATE MODAL */}
+          {showCertificateModal && (
+            <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+              <div className="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-8 shadow-2xl space-y-5 my-auto">
+                <div
+                  id="printable-certificate"
+                  className="rounded-2xl p-2 bg-gradient-to-br from-amber-400 via-yellow-300 to-amber-500 shadow-lg"
+                >
+                  <div className="rounded-xl border-4 border-indigo-600 bg-gradient-to-br from-amber-50/90 via-white to-indigo-50/90 p-6 sm:p-8 text-center relative overflow-hidden">
+                    <span className="absolute top-3 left-3 w-7 h-7 rounded-full bg-amber-400 text-white font-black text-xs flex items-center justify-center shadow">
+                      ★
+                    </span>
+                    <span className="absolute top-3 right-3 w-7 h-7 rounded-full bg-amber-400 text-white font-black text-xs flex items-center justify-center shadow">
+                      ★
+                    </span>
+                    <span className="absolute bottom-3 left-3 w-7 h-7 rounded-full bg-amber-400 text-white font-black text-xs flex items-center justify-center shadow">
+                      ★
+                    </span>
+                    <span className="absolute bottom-3 right-3 w-7 h-7 rounded-full bg-amber-400 text-white font-black text-xs flex items-center justify-center shadow">
+                      ★
+                    </span>
+
+                    <div className="w-20 h-20 mx-auto rounded-full bg-white border-4 border-amber-400 shadow-md flex items-center justify-center text-4xl sm:text-5xl mb-3">
+                      {selectedCompanion.emoji}
+                    </div>
+
+                    <p className="text-xs font-black uppercase tracking-[0.22em] text-amber-700 mb-1">
+                      ★ Superpower Explorer Academy ★
+                    </p>
+                    <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-3">
+                      Certificate of Superpower Discovery
+                    </h3>
+
+                    <div className="w-40 h-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent mx-auto mb-3" />
+
+                    <p className="text-xs sm:text-sm italic font-semibold text-slate-500 mb-1">
+                      Proudly presented to
+                    </p>
+                    <div className="text-3xl sm:text-4xl font-black bg-gradient-to-r from-indigo-700 via-purple-700 to-pink-600 bg-clip-text text-transparent py-1.5 border-b-2 border-dashed border-amber-300 max-w-md mx-auto mb-3">
+                      {displayName}
+                    </div>
+
+                    <div
+                      className={`inline-flex items-center gap-2 px-5 py-1.5 rounded-full bg-gradient-to-r ${activeTheme.bannerGradient} text-white text-xs sm:text-sm font-black shadow-sm mb-3`}
+                    >
+                      <span>
+                        {primaryStrength.emoji}
+                        {secondaryStrength.emoji}
+                      </span>
+                      <span>Official Hero Title: {heroTitle}</span>
+                    </div>
+
+                    <p className="text-xs sm:text-sm text-slate-600 font-semibold max-w-lg mx-auto mb-5">
+                      For completing the 20-Step Adaptive Quest (Ages {ageGroup}) with Companion{' '}
+                      <span className="font-extrabold text-slate-900">
+                        {selectedCompanion.emoji} {selectedCompanion.label}
+                      </span>
+                    </p>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl mx-auto mb-6 text-left">
+                      {chartData.slice(0, 4).map((item, idx) => (
+                        <div
+                          key={item.id}
+                          className={`bg-white px-3.5 py-2.5 rounded-xl border-2 shadow-sm ${
+                            idx === 0 ? 'border-amber-400' : 'border-slate-200/90'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-1.5">
+                            <div className="flex items-center gap-1.5">
+                              <span>{item.emoji}</span>
+                              <span className="text-xs sm:text-sm font-black text-slate-800">
+                                {idx === 0 ? '👑 #1 ' : idx === 1 ? '🛡️ #2 ' : ''}
+                                {item.shortName}
+                              </span>
+                            </div>
+                            <span
+                              className="text-sm font-black"
+                              style={{ color: item.color }}
+                            >
+                              {item.value}%
+                            </span>
+                          </div>
+                          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div
+                              className="h-full rounded-full"
+                              style={{ width: `${item.value}%`, backgroundColor: item.color }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-4 pt-3 border-t border-slate-200/80 max-w-xl mx-auto">
+                      <div className="text-left">
+                        <div className="w-28 sm:w-36 border-b border-slate-300 mb-1" />
+                        <span className="text-[11px] font-bold text-slate-500">Academy Headmaster</span>
+                      </div>
+
+                      <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-300 border-4 border-amber-100 shadow-md flex flex-col items-center justify-center text-white shrink-0">
+                        <span className="text-[8px] font-black tracking-wider leading-none">
+                          VERIFIED
+                        </span>
+                        <span className="text-[11px] font-black leading-tight">HERO</span>
+                      </div>
+
+                      <div className="text-right">
+                        <div className="w-28 sm:w-36 border-b border-slate-300 mb-1 ml-auto" />
+                        <span className="text-[11px] font-bold text-slate-500">
+                          {new Date().toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-3 no-print">
+                  <button
+                    type="button"
+                    onClick={() => setShowCertificateModal(false)}
+                    className="px-5 py-2.5 rounded-xl border-2 border-slate-200 text-slate-600 font-extrabold text-sm hover:bg-slate-50 cursor-pointer"
+                  >
+                    Close Preview
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadCertificatePng}
+                    className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm shadow-md flex items-center gap-2 cursor-pointer"
+                  >
+                    <IconDownload className="w-4 h-4" />
+                    <span>{certificateDownloaded ? 'Saved PNG!' : 'Download Image (.PNG)'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-md flex items-center gap-2 cursor-pointer"
+                  >
+                    <IconPrinter className="w-4 h-4" />
+                    <span>Print / Save as PDF</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
